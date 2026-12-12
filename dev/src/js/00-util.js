@@ -63,21 +63,21 @@ async function verifyLockHash(pass, stored) {
 function moveItem(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
 function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || 'untitled'; }
 
-/* ---------- die shapes ---------- */
+/* ---------- die shapes (handbook-style faceted dice, original SVG) ---------- */
 const DIE_SHAPE = {
-  4: '<polygon points="16,2.5 30.5,28.5 1.5,28.5"/>',
-  6: '<rect x="3" y="3" width="26" height="26" rx="3.5"/>',
-  8: '<polygon points="16,1 31,16 16,31 1,16"/>',
-  10: '<polygon points="16,1.5 30.5,12 16,30.5 1.5,12"/>',
-  12: '<polygon points="16,1.5 30.8,12.3 25.2,29.7 6.8,29.7 1.2,12.3"/>'
+  4: '<polygon class="face" points="16,2 30,28.5 2,28.5"/><path class="facet" d="M16 2 L16 28.5 M16 17 L2 28.5 M16 17 L30 28.5"/><polygon class="shade" points="16,2 30,28.5 16,28.5"/>',
+  6: '<rect class="face" x="3.5" y="3.5" width="25" height="25" rx="2.5"/><path class="facet" d="M3.5 9 L9 3.5 M28.5 9 L23 3.5 M3.5 23 L9 28.5 M28.5 23 L23 28.5"/><rect class="shade" x="16" y="3.5" width="12.5" height="25"/>',
+  8: '<polygon class="face" points="16,1.5 30.5,16 16,30.5 1.5,16"/><path class="facet" d="M1.5 16 H30.5 M16 1.5 L9 16 L16 30.5 M16 1.5 L23 16 L16 30.5"/><polygon class="shade" points="16,1.5 30.5,16 16,30.5"/>',
+  10: '<polygon class="face" points="16,2 28.5,11 23.8,27.8 8.2,27.8 3.5,11"/><polygon class="shade" points="16,2 28.5,11 23.8,27.8 16,27.8"/>',
+  12: '<polygon class="face" points="16,1.5 30,10.5 25,28.5 7,28.5 2,10.5"/><path class="facet" d="M9.5 9.5 L22.5 9.5 L26.5 20 L16 27 L5.5 20 Z M16 1.5 L9.5 9.5 M30 10.5 L22.5 9.5 M25 28.5 L16 27 M7 28.5 L5.5 20 M2 10.5 L9.5 9.5"/><polygon class="shade" points="16,1.5 30,10.5 25,28.5 16,27 22.5,9.5"/>'
 };
-const DIE_TY = { 4: 24.5, 6: 21, 8: 21, 10: 18.5, 12: 22 };
+const DIE_TY = { 4: 25, 6: 21.5, 8: 21.5, 10: 20.8, 12: 21.5 };
 /* state: on | off | ghost | total | effect | hitch | doom */
 function dieSvg(n, state = 'on', text) {
   n = +n;
   if (!DIE_SHAPE[n]) return `<span class="die-txt">${esc(dlabel(n))}</span>`;
   const t = text == null ? n : text;
-  const fs = String(t).length > 1 ? 11.5 : 13.5;
+  const fs = String(t).length > 1 ? 11 : 13.5;
   return `<svg class="die die-${n} ds-${state}" viewBox="0 0 32 32" aria-label="d${n}${text != null ? ' rolled ' + esc(text) : ''}" role="img">${DIE_SHAPE[n]}<text x="16" y="${DIE_TY[n]}" font-size="${fs}" text-anchor="middle">${esc(t)}</text></svg>`;
 }
 function diceRow(dice, state = 'on') { return (dice || []).map(d => dieSvg(d, state)).join(''); }
