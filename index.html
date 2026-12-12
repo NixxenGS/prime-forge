@@ -612,6 +612,30 @@ function setPath(obj, path, val) {
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* Player-pack passphrase: salted SHA-256 via WebCrypto, stored as s256:<saltHex>:<hashHex>.
+   Old packs carry a bare 32-bit hashStr value; those still verify (and unlocking removes the
+   lock entirely, so no weak hash survives). New exports always write the salted form.
+   Where WebCrypto is unavailable (non-secure context) export with a passphrase aborts with
+   a toast rather than silently writing the weak hash. The lock is UI-level only: pack JSON
+   is plaintext, so this protects the passphrase from recovery/reuse, not the setting. */
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function makeLockHash(pass) {
+  if (!pass) return '';
+  if (!crypto.subtle) throw new Error('no-subtle');   // never silently fall back to the weak hash
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
+  return 's256:' + salt + ':' + await sha256Hex('primeforge-pack:' + salt + ':' + pass);
+}
+async function verifyLockHash(pass, stored) {
+  if (!stored) return !pass;
+  if (stored.startsWith('s256:')) {
+    const [, salt, want] = stored.split(':');
+    try { return await sha256Hex('primeforge-pack:' + salt + ':' + pass) === want; } catch (e) { return false; }
+  }
+  return hashStr('pf:' + pass) === stored;   // legacy pack
+}
 function moveItem(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
 function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || 'untitled'; }
 
@@ -758,11 +782,17 @@ const FLAVORS = {
   resources: { label: 'Resources', ref: 'p.56', kind: 'resources', prime: false,
     blurb: 'Extras, locations, orgs and props the character can draw on. Rated as several dice that get spent and recover later.',
     create: { mode: 'pool' } },
+  powers: { label: 'Powers', ref: 'p.51', kind: 'open', prime: false, guide: 'powers',
+    blurb: 'Plain rated powers, d6 to d12 with no default die if you lack one. Add one to a pool when it is key to the test; usually not a prime set.',
+    create: { mode: 'powersteps', freeSteps: 4, cap: 10, startDie: 6, count: 3 } },
   powersets: { label: 'Power Sets', ref: 'p.51–52', kind: 'powersets', prime: false, guide: 'powers',
-    blurb: 'Themed groups of powers with a shared origin, at least one SFX and at least one limit. Each set is its own trait set.',
+    blurb: 'Themed groups of powers with a shared origin, at least one SFX and at least one limit. Two sets each if superhumans are common, one if rare (p.72).',
     create: { mode: 'powers', sets: 1, sfxPerSet: 2, limitsPerSet: 1, cap: 10 } },
   abilities: { label: 'Abilities', ref: 'p.54', kind: 'abilities', prime: false, guide: 'powers',
     blurb: 'A single rated trait carrying its own list of SFX. One SFX is free; the rest unlock over time.',
+    create: { mode: 'count', count: 1, freeSfx: 1, cap: 10 } },
+  gear: { label: 'Gear (abilities as gear)', ref: 'p.213', kind: 'abilities', prime: false, guide: 'powers',
+    blurb: 'Equipment that works like an ability, except every piece carries Limit: Gear. Lost, broken or stolen means no die and no SFX until you get it back.',
     create: { mode: 'count', count: 1, freeSfx: 1, cap: 10 } },
   talents: { label: 'Talents', ref: 'p.66', kind: 'talents', prime: false,
     blurb: 'Unrated special tricks written as Activation and Effect. Good for telling apart characters with similar dice.',
@@ -774,7 +804,7 @@ const FLAVORS = {
     blurb: 'Your own trait set where each character writes their own entries.',
     create: { mode: 'count', count: 2, startDie: 6, cap: 12 } }
 };
-const FLAVOR_ORDER = ['attributes', 'affiliations', 'skills', 'roles', 'values', 'relationships', 'reputations', 'sigassets', 'specialties', 'resources', 'powersets', 'abilities', 'talents', 'customFixed', 'customOpen'];
+const FLAVOR_ORDER = ['attributes', 'affiliations', 'skills', 'roles', 'values', 'relationships', 'reputations', 'sigassets', 'specialties', 'resources', 'powers', 'powersets', 'abilities', 'gear', 'talents', 'customFixed', 'customOpen'];
 const ROLE_ARRAYS = { 3: [10, 8, 4], 4: [10, 8, 6, 4], 5: [10, 8, 6, 6, 4], 6: [10, 8, 6, 6, 6, 4] };
 const CREATE_MODES = {
   trade: 'Trade steps (raise one, lower another)',
@@ -784,6 +814,7 @@ const CREATE_MODES = {
   pool: 'Paid from the shared creation points',
   count: 'A set number of entries',
   powers: 'Power budget (d8 powers = sets + 1)',
+  powersteps: 'Power steps (free d8s, excess from creation points)',
   free: 'No budget'
 };
 
@@ -948,7 +979,8 @@ const TRAIT_MODS = {
   specialties: { name: 'Specialties', ref: 'p.59', sum: 'Narrow focuses inside a trait that add a bonus d6 when they apply.' },
   multiLevel: { name: 'Multi-level specialties', ref: 'p.59', sum: 'Specialties can be raised to d8, d10 or d12, or to several dice.' },
   split: { name: 'Skill and specialty split', ref: 'p.59', sum: 'Traits in this set can\'t go above d6 on their own. Anything higher is a specialty, which replaces the trait\'s die when it applies.' },
-  limits: { name: 'Limits', ref: 'p.63', sum: 'Weaknesses that earn a plot point, usually by shutting down a power or set until a stated recovery.' }
+  limits: { name: 'Limits', ref: 'p.63', sum: 'Weaknesses that earn a plot point, usually by shutting down a power or set until a stated recovery.' },
+  gear: { name: 'Limit: Gear', ref: 'p.213', sum: 'Gear works like an ability (effect tag, descriptor, its own SFX), but it can be lost, broken or stolen: without it you have no die and no SFX, and in the wrong hands it can be turned against you. Optional mods: ablative armor (armor die greater than the attack die ignores the effect die; equal or lower steps it down) and weapon ranges (add a difficulty die for a stretch of a shot, a bigger one if it is almost impossible).' }
 };
 
 /* ============ Store: database, factories, normalization, import/export ============ */
@@ -1036,7 +1068,7 @@ function newSet(flavor) {
   const f = FLAVORS[flavor];
   return {
     id: uid('set_'), flavor, kind: f.kind, name: f.label, desc: '', prime: !!f.prime, traits: [],
-    statements: false, sfx: flavor === 'sigassets' || flavor === 'distinctions', specialties: false, freeSpec: '',
+    statements: false, sfx: flavor === 'sigassets' || flavor === 'distinctions' || flavor === 'powers', specialties: false, freeSpec: '',
     pyramid: false, split: false, create: clone(f.create)
   };
 }
@@ -1050,7 +1082,7 @@ function newSetting(name = 'Untitled setting') {
     stress: { tracks: [], shakenSet: '' },
     life: { a: '', best: [], flat: 0 },
     creation: { methods: { scratch: true, archetypes: false, pathways: false }, pool: 5, poolName: 'Creation points', sfxUnlocks: 2, stages: [] },
-    lib: { powersets: [], abilities: [], talents: [], archetypes: [], sfx: [] },
+    lib: { powersets: [], abilities: [], gear: [], talents: [], archetypes: [], sfx: [] },
     vehicle: { traits: [], die: 8 },
     growth: { training: clone(TRAINING_DEFAULT), unlocks: clone(UNLOCK_DEFAULT) },
     notes: ''
@@ -1061,6 +1093,8 @@ function newSetting(name = 'Untitled setting') {
 function normalizeSetting(s) {
   if (!isObj(s)) return s;
   s.name = asStr(s.name) || 'Untitled setting'; s.tagline = asStr(s.tagline); s.pitch = asStr(s.pitch); s.notes = asStr(s.notes);
+  if (s.lock && !isObj(s.lock)) s.lock = { hash: '', at: '' };
+  if (isObj(s.lock) && typeof s.lock.hash !== 'string') s.lock.hash = 's256:damaged:';   // fail closed, never confirm-unlock
   const d = newSetting();
   ['terms', 'dist', 'spec', 'stress', 'life', 'creation', 'lib', 'vehicle', 'growth'].forEach(k => {
     if (!s[k] || typeof s[k] !== 'object') s[k] = d[k];
@@ -1071,7 +1105,8 @@ function normalizeSetting(s) {
   s.dist.library = asArr(s.dist.library); s.spec.master = Array.isArray(s.spec.master) ? s.spec.master.filter(x => typeof x === 'string') : [];
   s.stress.tracks = asArr(s.stress.tracks); s.life.best = Array.isArray(s.life.best) ? s.life.best.filter(x => typeof x === 'string') : [];
   s.creation.stages = asArr(s.creation.stages);
-  ['powersets', 'abilities', 'talents', 'archetypes', 'sfx'].forEach(k => { s.lib[k] = asArr(s.lib[k]); });
+  ['powersets', 'abilities', 'gear', 'talents', 'archetypes', 'sfx'].forEach(k => { s.lib[k] = asArr(s.lib[k]); });
+  s.lib.abilities.concat(s.lib.gear).forEach(a => { a.sfx = asArr(a.sfx); a.limits = asArr(a.limits); });
   s.lib.powersets.forEach(ps => { ps.powers = asArr(ps.powers); ps.sfx = asArr(ps.sfx); ps.limits = asArr(ps.limits); });
   s.vehicle.traits = asArr(s.vehicle.traits);
   if (!isObj(s.growth.training)) s.growth.training = clone(TRAINING_DEFAULT);
@@ -1134,7 +1169,7 @@ function newEntry(set) {
     case 'open': return Object.assign(base, { die: cr.mode === 'peaks' ? (cr.fill || 6) : (cr.startDie || 6), statement: '', sfx: [] });
     case 'resources': return Object.assign(base, { type: 'prop', tags: ['', ''], die: 6, count: 2, spent: 0 });
     case 'powersets': return Object.assign(base, { origin: '', powers: [{ id: uid('p_'), name: '', die: 8 }], sfx: [], limits: [], shutdown: false });
-    case 'abilities': return Object.assign(base, { die: 8, effect: 'Enhancement', descriptor: '', sfx: [] });
+    case 'abilities': return Object.assign(base, { die: 8, effect: 'Enhancement', descriptor: '', sfx: [], limits: set.flavor === 'gear' ? [{ id: uid('x_'), name: 'Gear', text: 'Earn a PP when this gear is lost, broken or stolen; no die or SFX until you recover or repair it.' }] : [], shutdown: false });
     case 'talents': return Object.assign(base, { activation: '', effect: '' });
   }
   return base;
@@ -1212,16 +1247,16 @@ function lifeMax(S, c) {
 /* ---------- import / export ---------- */
 function envelope(type, data) { return JSON.stringify({ app: 'primeforge', type, version: 1, exported: now(), data }, null, 1); }
 function exportBackup() { download('primeforge-backup-' + new Date().toISOString().slice(0, 10) + '.json', envelope('backup', { settings: DB.settings, chars: DB.chars, gm: DB.gm })); toast('Backup exported'); }
-function exportSetting(S, asPack, pass) {
+async function exportSetting(S, asPack, pass) {
   const s = clone(S);
   delete s.table;
-  if (asPack) s.lock = { hash: pass ? hashStr('pf:' + pass) : '', at: now() };
+  if (asPack) { try { s.lock = { hash: await makeLockHash(pass || ''), at: now() }; } catch (e) { return toast('This browser context can\'t hash a passphrase securely (needs https or localhost). Export without one, or from the live site.', 'bad'); } }
   download(slug(S.name) + (asPack ? '-player-pack' : '-setting') + '.json', envelope(asPack ? 'pack' : 'setting', { setting: s }));
   toast(asPack ? 'Player pack exported' : 'Setting exported');
 }
 function exportChar(c) {
   const S = DB.settings[c.settingId];
-  const cc = clone(c); delete cc.table; delete cc.owner; delete cc.ownerName; delete cc.hidden;
+  const cc = clone(c); delete cc.table; delete cc.owner; delete cc.ownerName; delete cc.hidden; delete cc.docId;
   const ss = S ? clone(S) : null; if (ss) delete ss.table;
   download(slug(c.name || 'character') + '.json', envelope('character', { character: cc, setting: ss }));
   toast('Character exported');
@@ -1385,8 +1420,14 @@ function budget(S, c) {
         list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6) - (hl[e.id] || 0)); });
         payPool(set.name, cost);
         g.rows.push({ label: 'Paid from ' + S.creation.poolName.toLowerCase(), have: cost, need: '', state: 'info', text: true });
+      } else if (cr.mode === 'powersteps') {
+        let value = 0;
+        list.forEach(e => { value += Math.max(0, idx(e.die) - 1 - (hl[e.id] || 0)); });
+        const free = +cr.freeSteps || 0;
+        g.rows.push(mkRow('Power steps (d8 = 2)', value, free, 'atmost', 'Free steps first (two d8s = 4); extra steps use creation points. Step a power down to step another up.'));
+        payPool('Extra power steps', Math.max(0, value - free));
       }
-      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
+      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); if (cr.mode === 'powersteps' && +e.die && +e.die < 6) g.warns.push(`${e.name}: powers can't go below d6; stepping below d6 removes the power.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
       if (set.statements) { const n = list.filter(e => (e.statement || '').trim()).length; if (list.length && n < list.length) g.rows.push(mkRow('Statements written', n, list.length)); }
     } else if (set.kind === 'resources') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
@@ -1410,13 +1451,13 @@ function budget(S, c) {
         if ((ps.limits || []).length < (+cr.limitsPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.limitsPerSet} limit${cr.limitsPerSet > 1 ? 's' : ''}.`);
         (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1 - (hl[p.id] || 0)); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
       });
-      const baseline = list.length ? (list.length + 1) * 2 : 0;
+      const baseline = list.length ? (Math.max(list.length, +cr.sets || 0) + 1) * 2 : 0;   // dropping a set keeps its free powers (p.72: +1 starting power)
       g.rows.push(mkRow('Power steps (d8 = 2)', value, baseline, 'atmost', 'Free: d8 powers equal to sets + 1. Extra steps use creation points.'));
       payPool('Extra power steps', Math.max(0, value - baseline));
     } else if (set.kind === 'abilities') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
-      g.rows.push(mkRow('Abilities', list.length, +cr.count || 0));
-      list.forEach(a => { const un = (a.sfx || []).filter(x => x.unlocked).length; if (un < (+cr.freeSfx || 0)) g.warns.push(`${a.name}: choose ${cr.freeSfx} free SFX.`); sfxUsed += Math.max(0, un - (+cr.freeSfx || 0)); if (+a.die > (+cr.cap || 12)) g.warns.push(`${a.name} is above the starting cap.`); });
+      g.rows.push(mkRow(set.flavor === 'gear' ? 'Gear' : 'Abilities', list.length, +cr.count || 0));
+      list.forEach(a => { const un = (a.sfx || []).filter(x => x.unlocked).length; if (un < (+cr.freeSfx || 0)) g.warns.push(`${a.name}: choose ${cr.freeSfx} free SFX.`); sfxUsed += Math.max(0, un - (+cr.freeSfx || 0)); if (+a.die > (+cr.cap || 12)) g.warns.push(`${a.name} is above the starting cap.`); if (set.flavor === 'gear') { if (!(a.limits || []).some(x => /gear/i.test(x.name || ''))) g.warns.push(`${a.name}: gear needs Limit: Gear (lost, broken or stolen).`); if (!(a.descriptor || '').trim()) g.warns.push(`${a.name}: give the gear a descriptor.`); } });
     } else if (set.kind === 'talents') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
       g.rows.push(mkRow('Talents', list.length, +cr.count || 0));
@@ -1437,7 +1478,7 @@ function budget(S, c) {
       let base = 1;
       if (S.spec.multiLevel) base += Math.max(0, idx(sp.die) - idx(6)) + Math.max(0, (+sp.count || 1) - 1);
       const set = byId(S.sets, sp.setId); const tr = set && byId(set.traits, sp.traitId);
-      if (set && tr && !set.split && +((c.ratings[set.id] || {})[tr.id] || 0) < 6) specGroup.warns.push(`${sp.name}: its ${tr.name} must be d6 or higher.`);
+      if (set && tr && !set.split && +((c.ratings[set.id] || {})[tr.id] || 0) < 6) specGroup.warns.push(`${sp.name}: its ${tr.name} must be d6 or higher.`); if (set && set.split && (+sp.die || 6) < 8) specGroup.warns.push(`${sp.name}: with the split, specialties are the d8+ ratings; this one is only ${dlabel(+sp.die || 6)}.`);
       if (sp.granted) return;
       if (freeLeft[k]) { freeLeft[k] = 0; base -= 1; }
       cost += base;
@@ -1857,8 +1898,8 @@ A.unlockSetting = el => {
   const s = DB.settings[el.dataset.id] || curS(); closeModal();
   if (!s.lock) return;
   if (s.lock.hash) {
-    promptBox('Unlock player pack', 'Passphrase', '', p => {
-      if (hashStr('pf:' + p.trim()) === s.lock.hash) { s.lock = null; touch(s); render(); toast('Unlocked. You can edit this setting now.'); }
+    promptBox('Unlock player pack', 'Passphrase', '', async p => {
+      if (await verifyLockHash(p.trim(), s.lock.hash)) { s.lock = null; touch(s); render(); toast('Unlocked. You can edit this setting now.'); }
       else toast('That passphrase doesn\'t match.', 'bad');
     }, 'Unlock');
   } else confirmBox('This pack has no passphrase. Unlock it for editing? (Usually only the GM should.)', () => { s.lock = null; touch(s); render(); toast('Unlocked'); }, 'Unlock');
@@ -1877,7 +1918,7 @@ A.delSetting = el => {
 /* ============ Setting Designer ============ */
 const OPEN = {};   // transient expanders
 function dsecs(S) {
-  const has = k => S.sets.some(x => x.kind === k);
+  const has = k => S.sets.some(x => x.kind === k); const hasF = f => S.sets.some(x => x.flavor === f);
   const L = [
     { grp: 'Setting' },
     { id: 'identity', label: 'Identity' },
@@ -1885,7 +1926,8 @@ function dsecs(S) {
     { id: 'distinctions', label: T(S, 'distinctions'), cnt: S.dist.library.length || '' },
     { grp: 'Libraries' },
     has('powersets') && { id: 'lib_powersets', label: 'Power sets', cnt: S.lib.powersets.length || '' },
-    has('abilities') && { id: 'lib_abilities', label: 'Abilities', cnt: S.lib.abilities.length || '' },
+    hasF('abilities') && { id: 'lib_abilities', label: 'Abilities', cnt: S.lib.abilities.length || '' },
+    hasF('gear') && { id: 'lib_gear', label: 'Gear', cnt: S.lib.gear.length || '' },
     has('talents') && { id: 'lib_talents', label: 'Talents', cnt: S.lib.talents.length || '' },
     S.creation.methods.archetypes && { id: 'lib_archetypes', label: 'Archetypes', cnt: S.lib.archetypes.length || '' },
     { id: 'lib_sfx', label: T(S, 'sfx') + ' library', cnt: S.lib.sfx.length || '' },
@@ -1945,7 +1987,7 @@ function distBlockMini(S, set, i) {
 function moveBtns(path, i) { return RO ? '' : `<span class="row" style="gap:0"><button class="icon-btn sm" data-act="moveItem" data-path="${path}" data-i="${i}" data-dir="-1" aria-label="Move up">↑</button><button class="icon-btn sm" data-act="moveItem" data-path="${path}" data-i="${i}" data-dir="1" aria-label="Move down">↓</button></span>`; }
 function setBlock(S, set, i) {
   const p = `S.sets.${i}`; const F = FLAVORS[set.flavor] || {};
-  const modes = set.kind === 'fixed' ? ['trade', 'points', 'array', 'peaks', 'free'] : set.kind === 'open' ? ['peaks', 'pool', 'count', 'free'] : set.kind === 'powersets' ? ['powers', 'free'] : set.kind === 'resources' ? ['pool', 'free'] : ['count', 'free'];
+  const modes = set.kind === 'fixed' ? ['trade', 'points', 'array', 'peaks', 'free'] : set.kind === 'open' ? (set.flavor === 'powers' ? ['powersteps', 'pool', 'count', 'free'] : ['peaks', 'pool', 'count', 'free']) : set.kind === 'powersets' ? ['powers', 'free'] : set.kind === 'resources' ? ['pool', 'free'] : ['count', 'free'];
   let traits = '';
   if (set.kind === 'fixed') {
     traits = `<div class="lbl" style="margin:12px 0 4px">Traits (${set.traits.length})</div>
@@ -1957,7 +1999,7 @@ function setBlock(S, set, i) {
       <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addTrait" data-i="${i}">Add trait</button><button class="btn quiet small" data-act="bulkTraits" data-i="${i}">Paste a list</button>
       ${set.flavor === 'roles' && (set.traits.length < 3 || set.traits.length > 6) ? '<span class="small" style="color:var(--warn)">Roles work best with 3 to 6 entries.</span>' : ''}</div>`;
   } else if (set.kind === 'open') traits = `<p class="small muted" style="margin:10px 0 0">Players write their own entries for this set.</p>`;
-  else if (set.kind === 'powersets' || set.kind === 'abilities' || set.kind === 'talents') traits = `<p class="small muted" style="margin:10px 0 0">Players pick from your <button class="linkbtn" data-act="dsec" data-id="lib_${set.kind}">${esc(set.kind === 'powersets' ? 'power set' : set.kind === 'abilities' ? 'ability' : 'talent')} library</button> or write their own.</p>`;
+  else if (set.kind === 'powersets' || set.kind === 'abilities' || set.kind === 'talents') { const libId = set.flavor === 'gear' ? 'lib_gear' : 'lib_' + set.kind; const libName = set.kind === 'powersets' ? 'power set' : set.flavor === 'gear' ? 'gear' : set.kind === 'abilities' ? 'ability' : 'talent'; traits = `<p class="small muted" style="margin:10px 0 0">Players pick from your <button class="linkbtn" data-act="dsec" data-id="${libId}">${esc(libName)} library</button> or write their own.</p>`; }
   else if (set.kind === 'resources') traits = `<p class="small muted" style="margin:10px 0 0">Each resource is an extra, location, organization or prop with two tags and a few dice that get spent.</p>`;
 
   const opts = [];
@@ -2004,7 +2046,8 @@ function createFields(S, set, p) {
     case 'peaks': return `<div class="g3"><label class="fld"><span>High dice</span><input value="${esc((c.peaks || []).join(', '))}" ${bindAttr(`${P}.peaks`)} data-type="csvnum"></label>${ds('fill', 'Everything else')}${ds('cap', 'Highest at creation')}</div>`;
     case 'pool': return `<div class="g3">${set.kind === 'resources' ? '' : ds('startDie', 'Starts at')}${set.kind === 'resources' ? '' : num('entryCost', 'Cost per entry')}${set.kind === 'resources' ? '' : ds('cap', 'Highest at creation')}</div><p class="small muted">${set.kind === 'resources' ? '1 point buys a 2d6 resource; more points add a die or step them up.' : 'Each step above the start die costs another point.'} Paid from ${esc(S.creation.poolName.toLowerCase())} (${S.creation.pool}).</p>`;
     case 'count': return `<div class="g3">${num('count', 'Entries per character')}${set.kind === 'talents' ? '' : ds('startDie', 'Typical die')}${set.kind === 'abilities' ? num('freeSfx', 'Free SFX each') : ''}${set.kind === 'talents' ? '' : ds('cap', 'Highest at creation')}</div>`;
-    case 'powers': return `<div class="g4">${num('sets', 'Power sets each')}${num('sfxPerSet', 'SFX per set')}${num('limitsPerSet', 'Limits per set')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Characters get d8 powers equal to their number of sets plus one; more steps come from ${esc(S.creation.poolName.toLowerCase())}.</p>`;
+    case 'powers': return `<div class="g4">${num('sets', 'Power sets each')}${num('sfxPerSet', 'SFX per set')}${num('limitsPerSet', 'Limits per set')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Characters get d8 powers equal to their number of sets plus one; more steps come from ${esc(S.creation.poolName.toLowerCase())}. Handbook guidance (p.72): 2 sets each if superhumans are common, 1 if rare (or a set or +5 points elsewhere). Dropping a set keeps its free powers and can add an SFX to another set.</p>`;
+    case 'powersteps': return `<div class="g3">${num('freeSteps', 'Free power steps (d8 = 2)')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Plain powers (p.51): rated d6–d12, no default die. 4 free steps = two d8s, like one power set (p.72); raise it for a higher-powered game. Extra steps come from ${esc(S.creation.poolName.toLowerCase())}; stepping a power below d6 removes it.</p>`;
   }
   return '<p class="small muted">Characters assign dice freely.</p>';
 }
@@ -2141,6 +2184,19 @@ DSEC.lib_abilities = S => {
     ${items || '<div class="empty"><p>No abilities yet.</p></div>'}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="pushItem" data-path="S.lib.abilities" data-item='${esc(JSON.stringify({ name: '', die: 8, effect: 'Enhancement', descriptor: '', desc: '', sfx: [] }))}'>Add ability</button></div></section>`;
 };
+DSEC.lib_gear = S => {
+  const items = S.lib.gear.map((a, k) => {
+    const p = `S.lib.gear.${k}`; a.limits = a.limits || [];
+    return `<div class="libitem"><div class="row"><input class="grow" style="font-family:var(--f-display);font-weight:700;text-transform:uppercase" value="${esc(a.name)}" placeholder="Gear name" ${bindAttr(p + '.name')}>${diePick(p + '.die', a.die, { min: 6 })}${moveBtns('S.lib.gear', k)}<button class="icon-btn" data-act="delItem" data-path="S.lib.gear" data-i="${k}" aria-label="Remove">✕</button></div>
+      <div class="g2" style="margin-top:6px"><label class="fld"><span>Effect tag</span>${sel(p + '.effect', a.effect, POWER_EFFECTS, { re: false })}</label><label class="fld"><span>Descriptor</span>${inp(p + '.descriptor', a.descriptor, { ph: 'e.g. Tricked-Out Compound Bow' })}</label></div>
+      <label class="fld" style="margin-top:6px"><span>Description</span>${area(p + '.desc', a.desc, { rows: 1 })}</label>
+      <div class="g2" style="margin-top:8px"><div><div class="lbl">${esc(T(S, 'sfx'))} (players unlock ${FLAVORS.gear.create.freeSfx} free)</div>${sfxEditor(p + '.sfx', a.sfx, S)}</div>
+      <div><div class="lbl">${esc(T(S, 'limit'))}s ${refTag('p.213')}</div>${sfxEditor(p + '.limits', a.limits, S)}</div></div></div>`;
+  }).join('');
+  return `<section class="sec">${libHead(S, 'Gear library', 'p.213', 'Abilities as gear: each piece is a rated trait with an effect tag, a descriptor and its own SFX, and every piece carries Limit: Gear. Lost, broken or stolen means no die and no SFX until it is recovered or repaired, and someone else can use it against its owner.')}
+    ${items || '<div class="empty"><p>No gear yet.</p></div>'}
+    <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="pushItem" data-path="S.lib.gear" data-item='${esc(JSON.stringify({ name: '', die: 8, effect: 'Enhancement', descriptor: '', desc: '', sfx: [], limits: [{ name: 'Gear', text: 'Earn a PP when this gear is lost, broken or stolen; no die or SFX until you recover or repair it.' }] }))}'>Add gear</button></div></section>`;
+};
 DSEC.lib_talents = S => {
   const items = S.lib.talents.map((t, k) => {
     const p = `S.lib.talents.${k}`;
@@ -2252,7 +2308,7 @@ DSEC.creation = S => {
   const m = S.creation.methods;
   const ptsSet = S.sets.find(x => x.kind === 'fixed' && x.create.mode === 'points');
   const trdSet = S.sets.find(x => x.kind === 'fixed' && x.create.mode === 'trade');
-  const payers = S.sets.filter(x => (x.kind === 'open' && x.create.mode === 'pool') || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
+  const payers = S.sets.filter(x => (x.kind === 'open' && (x.create.mode === 'pool' || x.create.mode === 'powersteps')) || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
   if (S.sets.some(x => x.specialties)) payers.push('specialties');
   const rules = S.sets.map(set => `<tr><td class="k">${esc(set.name)}</td><td>${esc(ruleText(S, set))}</td></tr>`).join('');
   let stages = '';
@@ -2292,7 +2348,8 @@ function ruleText(S, set) {
     case 'array': return `Assign ${c.auto ? (ROLE_ARRAYS[set.traits.length] ? ROLE_ARRAYS[set.traits.length].map(dlabel).join(', ') : 'the handbook spread for 3–6 traits') : (c.array || []).map(dlabel).join(', ')}.`;
     case 'peaks': return `${(c.peaks || []).map(dlabel).join(', ')}, everything else ${dlabel(c.fill)}.`;
     case 'pool': return set.kind === 'resources' ? `1 point for a 2d6 resource with two tags; more points add or step up dice.` : `Each entry costs ${c.entryCost == null ? 1 : c.entryCost} point at ${dlabel(c.startDie)}, +1 per step (max ${dlabel(c.cap)}).`;
-    case 'count': return `${plural(+c.count, set.kind === 'talents' ? 'talent' : set.kind === 'abilities' ? 'ability' : 'entry', set.kind === 'abilities' ? 'abilities' : set.kind === 'talents' ? 'talents' : 'entries')}${set.kind === 'abilities' ? `, ${c.freeSfx} free SFX each` : ''}.`;
+    case 'count': return `${plural(+c.count, set.kind === 'talents' ? 'talent' : set.flavor === 'gear' ? 'piece of gear' : set.kind === 'abilities' ? 'ability' : 'entry', set.flavor === 'gear' ? 'pieces of gear' : set.kind === 'abilities' ? 'abilities' : set.kind === 'talents' ? 'talents' : 'entries')}${set.kind === 'abilities' ? `, ${c.freeSfx} free SFX each` : ''}${set.flavor === 'gear' ? ', each with Limit: Gear' : ''}.`;
+    case 'powersteps': return `Start with ${c.freeSteps} steps of powers (d6 = 1, d8 = 2, d10 = 3; e.g. two d8s); extra steps come from creation points (max ${dlabel(c.cap)}). Powers have no default die.`;
     case 'powers': return `${c.sets} power set(s), each with ${c.sfxPerSet} SFX and ${c.limitsPerSet} limit; d8 powers equal to sets + 1 (max ${dlabel(c.cap)}).`;
   }
   return 'Assigned freely.';
@@ -2317,7 +2374,9 @@ function designerWarnings(S) {
   const st = S.sets.filter(x => x.statements).length; if (st > 2) w.push(['traits', `Trait statements are on ${st} sets; the handbook suggests no more than two.`]);
   const sfxSets = S.sets.filter(x => (x.sfx && x.flavor !== 'sigassets' && x.kind !== 'distinctions') || x.kind === 'powersets' || x.kind === 'abilities').length + (S.dist.library.some(d => d.sfx && d.sfx.length) || S.creation.sfxUnlocks > 0 ? 1 : 0);
   if (sfxSets > 2) w.push(['traits', `${T(S, 'sfx')} appear on ${sfxSets} sets; the handbook suggests keeping them to two.`]);
-  if (S.sets.some(x => x.kind === 'powersets') && S.creation.sfxUnlocks > 0) w.push(['creation', `With power sets, the handbook suggests no ${T(S, 'sfx')} on ${T(S, 'distinctions').toLowerCase()} (set unlocks to 0).`]);
+  if (S.sets.some(x => x.kind === 'powersets' || x.flavor === 'powers') && S.creation.sfxUnlocks > 0) w.push(['creation', `With powers, the handbook suggests no ${T(S, 'sfx')} on ${T(S, 'distinctions').toLowerCase()} (set unlocks to 0).`]);
+  const powKinds = S.sets.filter(x => ['powers', 'powersets', 'abilities', 'gear'].includes(x.flavor)); if (powKinds.length > 1) w.push(['traits', `${powKinds.map(x => x.name).join(' + ')}: powers, power sets, abilities and gear are usually alternatives by origin (p.51), and their free budgets stack. Keep both only on purpose.`]);
+  S.sets.forEach(x => { if (x.split && !S.spec.multiLevel) w.push(['traits', `${x.name} uses the skill/specialty split but multi-level specialties are off; split specialties need d8+ ratings (p.59).`]); });
   if (S.mods.addAll && !S.mods.noEffect && !S.mods.rerollEffect) w.push(['mods_dice', 'Add all the dice leaves no effect die: also turn on No effect dice or Reroll for effect.']);
   if (S.dist.highlightSet && !byId(S.sets, S.dist.highlightSet)) w.push(['distinctions', 'The highlight set no longer exists.']);
   if (S.dist.libOnly && !S.dist.library.length) w.push(['distinctions', `Players must pick from the library, but it's empty.`]);
@@ -2591,23 +2650,24 @@ function fixedStage(S, C, set) {
       <span class="gd">${esc(g[v] || '')}</span></div>
       ${set.statements ? `<div style="padding:0 0 6px">${inp(`C.stmt.${set.id}.${t.id}.text`, ((C.stmt[set.id] || {})[t.id] || {}).text, { ph: `Statement for ${t.name || 'this trait'}, e.g. “Tough as nails”`, cls: 'bare' })}</div>` : ''}
       ${set.sfx && (t.sfx || []).length ? `<div style="padding:0 0 6px 6px">${t.sfx.map(x => `<label class="sfxpick"><input type="checkbox" class="bubble" ${C.unlocks[x.id] ? 'checked' : ''} data-act="toggleUnlock" data-id="${esc(x.id)}"><span class="small"><b>${esc(x.name)}:</b> ${esc(x.text)}</span></label>`).join('')}</div>` : ''}
-      ${set.specialties ? `<div class="row" style="padding:0 0 8px 6px;gap:6px">${sp.map(([s, i]) => `<span class="chip">${S.spec.multiLevel ? `<select style="width:auto;padding:1px 4px;font-size:13px" ${bindAttr(`C.specs.${i}.die`)} data-type="num" data-re>${[6, 8, 10, 12].map(d => `<option value="${d}" ${+s.die === d ? 'selected' : ''}>d${d}</option>`).join('')}</select>` : dieSvg(6)}<input style="width:150px;padding:2px 5px;font-size:14px" value="${esc(s.name)}" placeholder="Specialty" ${bindAttr(`C.specs.${i}.name`)}><button class="x" data-act="delItem" data-path="C.specs" data-i="${i}" aria-label="Remove specialty">✕</button></span>`).join('')}
+      ${set.specialties ? `<div class="row" style="padding:0 0 8px 6px;gap:6px">${sp.map(([s, i]) => `<span class="chip">${(S.spec.multiLevel || set.split) ? `<select style="width:auto;padding:1px 4px;font-size:13px" ${bindAttr(`C.specs.${i}.die`)} data-type="num" data-re>${(set.split ? [8, 10, 12] : [6, 8, 10, 12]).map(d => `<option value="${d}" ${+s.die === d ? 'selected' : ''}>d${d}</option>`).join('')}</select>` : dieSvg(6)}<input style="width:150px;padding:2px 5px;font-size:14px" value="${esc(s.name)}" placeholder="Specialty" ${bindAttr(`C.specs.${i}.name`)}><button class="x" data-act="delItem" data-path="C.specs" data-i="${i}" aria-label="Remove specialty">✕</button></span>`).join('')}
         <button class="linkbtn" data-act="addSpec" data-set="${esc(set.id)}" data-t="${esc(t.id)}">+ specialty</button>${set.freeSpec === t.id ? '<span class="small muted">(one free at d6+)</span>' : ''}</div>` : ''}`;
   }).join('');
 }
 A.toggleUnlock = el => { const C = curC(); C.unlocks[el.dataset.id] = !C.unlocks[el.dataset.id]; touch(C); refreshLive(); };
-A.addSpec = el => { const C = curC(); C.specs.push({ id: uid('sp_'), setId: el.dataset.set, traitId: el.dataset.t, name: '', die: 6, count: 1 }); touch(C); render(); };
+A.addSpec = el => { const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); C.specs.push({ id: uid('sp_'), setId: el.dataset.set, traitId: el.dataset.t, name: '', die: set && set.split ? 8 : 6, count: 1 }); touch(C); render(); };
 
 function openStage(S, C, set) {
   const list = C.entries[set.id]; const cr = set.create; const g = GUIDES[(FLAVORS[set.flavor] || {}).guide] || {};
   const others = set.flavor === 'relationships' ? charsOf(S).filter(x => x.id !== C.id && x.name) : [];
   return list.map((e, k) => {
     const p = `C.entries.${set.id}.${k}`;
-    return `<div class="entry"><div class="eh"><input class="nm" value="${esc(e.name)}" placeholder="${esc(set.name.replace(/s$/, ''))}" ${bindAttr(p + '.name')} ${others.length ? `list="dl-${set.id}"` : ''}>${diePick(p + '.die', e.die)}${e.granted ? '<span class="tag">from archetype</span>' : ''}
+    return `<div class="entry"><div class="eh"><input class="nm" value="${esc(e.name)}" placeholder="${esc(set.name.replace(/s$/, ''))}" ${bindAttr(p + '.name')} ${others.length ? `list="dl-${set.id}"` : ''}>${diePick(p + '.die', e.die, set.flavor === 'powers' ? { min: 6 } : {})}${e.granted ? '<span class="tag">from archetype</span>' : ''}
       <button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       ${g[e.die] ? `<div class="small muted" style="margin:2px 0 0 4px">${esc(g[e.die])}</div>` : ''}
       ${set.statements ? `<div style="margin-top:6px">${inp(p + '.statement', e.statement, { ph: 'Statement, e.g. “He’s my brother from another mother”', cls: 'bare' })}</div>` : ''}
-      ${set.sfx ? `<div style="margin-top:6px">${sfxEditor(p + '.sfx', e.sfx, S, { unlock: true })}</div>` : ''}</div>`;
+      ${set.sfx ? `<div style="margin-top:6px">${sfxEditor(p + '.sfx', e.sfx, S, { unlock: true })}</div>` : ''}
+      ${set.flavor === 'powers' ? `<div style="margin-top:6px"><div class="lbl">${esc(T(S, 'limit'))}s</div>${sfxEditor(p + '.limits', e.limits = e.limits || [], S)}</div>` : ''}</div>`;
   }).join('') + (others.length ? `<datalist id="dl-${set.id}">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist>` : '') +
     `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${esc(set.id)}">Add ${esc(set.name.replace(/s$/, '').toLowerCase())}</button></div>`;
 }
@@ -2641,20 +2701,23 @@ A.psFromLib = el => {
 };
 A.psLibPick = el => { const S = curS(), C = curC(); const ps = clone(S.lib.powersets[+el.dataset.j]); ps.id = uid('e_'); ps.powers.forEach(x => x.id = uid('p_')); ps.sfx.forEach(x => x.id = uid('x_')); ps.limits.forEach(x => x.id = uid('x_')); ps.shutdown = false; C.entries[el.dataset.set].push(ps); closeModal(); touch(C); render(); };
 function abStage(S, C, set) {
-  const lib = S.lib.abilities;
+  const gear = set.flavor === 'gear';
+  const lib = gear ? S.lib.gear : S.lib.abilities;
   return C.entries[set.id].map((a, k) => {
     const p = `C.entries.${set.id}.${k}`;
-    return `<div class="entry"><div class="eh"><input class="nm" value="${esc(a.name)}" placeholder="Ability" ${bindAttr(p + '.name')}>${diePick(p + '.die', a.die, { min: 6 })}<button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
+    return `<div class="entry"><div class="eh"><input class="nm" value="${esc(a.name)}" placeholder="${gear ? 'Gear' : 'Ability'}" ${bindAttr(p + '.name')}>${diePick(p + '.die', a.die, { min: 6 })}<button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       <div class="g2" style="margin-top:6px">${sel(p + '.effect', a.effect, POWER_EFFECTS, { re: false })}${inp(p + '.descriptor', a.descriptor, { ph: 'Descriptor, e.g. Flame Strike' })}</div>
       ${area(p + '.desc', a.desc, { rows: 1, cls: 'bare', ph: 'What it looks like' })}
-      <div style="margin-top:6px">${sfxEditor(p + '.sfx', a.sfx, S, { unlock: true })}</div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new ability</button></div>`;
+      <div class="g2" style="margin-top:6px"><div><div class="lbl">${esc(T(S, 'sfx'))}</div>${sfxEditor(p + '.sfx', a.sfx, S, { unlock: true })}</div><div><div class="lbl">${esc(T(S, 'limit'))}s</div>${sfxEditor(p + '.limits', a.limits = a.limits || [], S)}</div></div>
+      ${gear ? `<label class="check" style="margin-top:6px"><input type="checkbox" class="bubble" ${a.shutdown ? 'checked' : ''} ${bindAttr(p + '.shutdown')} data-re><span class="small">Lost, broken or stolen right now (shut down: no die, no SFX)</span></label>` : ''}</div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write new ${gear ? 'gear' : 'ability'}</button></div>`;
 }
 A.abFromLib = el => {
-  const S = curS();
-  openModal('Ability library', S.lib.abilities.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
+  const S = curS(); const set = byId(S.sets, el.dataset.set); const gear = set && set.flavor === 'gear';
+  const lib = gear ? S.lib.gear : S.lib.abilities;
+  openModal(gear ? 'Gear library' : 'Ability library', lib.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
 };
-A.abLibPick = el => { const S = curS(), C = curC(); const a = clone(S.lib.abilities[+el.dataset.j]); a.id = uid('e_'); a.sfx = (a.sfx || []).map(x => newSfx(x.name, x.text, false)); C.entries[el.dataset.set].push(a); closeModal(); touch(C); render(); };
+A.abLibPick = el => { const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); const lib = set && set.flavor === 'gear' ? S.lib.gear : S.lib.abilities; const a = clone(lib[+el.dataset.j]); a.id = uid('e_'); a.sfx = (a.sfx || []).map(x => newSfx(x.name, x.text, false)); a.limits = (a.limits || []).map(x => newSfx(x.name, x.text, false)); a.shutdown = false; C.entries[el.dataset.set].push(a); closeModal(); touch(C); render(); };
 function talStage(S, C, set) {
   const lib = S.lib.talents;
   return C.entries[set.id].map((t, k) => {
@@ -2773,9 +2836,10 @@ function fsetOpen(S, C, set, B) {
   const list = (C.entries[set.id] || []).filter(e => B || (e.name || '').trim());
   const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
       ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Challenge</button>` : ''}</div>
-    <div class="ladder">${ladder(e.die, B)}</div>
+    <div class="ladder">${ladder(e.die, B, set.flavor === 'powers' ? { min: 6 } : {})}</div>
     ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Resolve</button>` : ''}</div>` : ''}
-    ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
+    ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}
+    ${(e.limits || []).map(x => `<div class="fsfx"><span class="bl">${esc(T(S, 'limit'))}</span><span><b>${esc(x.name)}.</b> ${esc(x.text)}</span></div>`).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
   return fsec(set.name, inner);
 }
 function fsetRes(S, C, set, B) {
@@ -2799,9 +2863,10 @@ function fsetPS(S, C, set, B) {
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetAb(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
+  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox ${a.shutdown && !B ? 'ftrait shut' : ''}"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B || a.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span>${a.shutdown && !B ? `<span class="tag">${set.flavor === 'gear' ? 'lost / broken' : 'shut down'}</span><button class="linkbtn noprint" data-act="psRestore" data-id="${esc(a.id)}" data-set="${esc(set.id)}">Restore</button>` : ''}</div>
     ${B ? '<div class="small muted">Effect:</div>' : `<div class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div>`}${!B && a.desc ? `<div class="desc small">${esc(a.desc)}</div>` : ''}
-    ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('');
+    ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}
+    ${(a.limits || []).map(x => `<div class="fsfx"><span class="bl">${esc(T(S, 'limit'))}</span><span><b>${esc(x.name)}.</b> ${esc(x.text)}${!B && !a.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${esc(a.id)}" data-set="${esc(set.id)}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : ''}</span></div>`).join('')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetTal(S, C, set, B) {
@@ -2901,7 +2966,7 @@ A.poolTrait = el => {
     else if (st) { addOpp({ die: st, label: `${T(S, 'stress')} on ${t.name}` }); toast(`${t.name} carries ${dlabel(st)} ${T(S, 'stress').toLowerCase()}: added to the opposition.`); }
   }
 };
-A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
+A.poolSpec = el => { const S = curS(), C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; const set = byId(S.sets, s.setId); const key = set && set.split ? set.id : ''; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name, setKey: key }); };
 A.poolDist = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: +d.die || 8, label: d.name, setKey: ds.id }); };
 A.poolHinder = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: 4, label: d.name + ' (Hinder)', setKey: ds.id, hinder: true }); };
 A.poolEntry = el => {
@@ -2910,7 +2975,7 @@ A.poolEntry = el => {
   addPool({ die: +e.die, label: e.name, setKey: set.flavor === 'sigassets' ? '' : set.id });
 };
 A.poolPower = el => { const S = curS(), C = curC(); const ps = C.entries[el.dataset.set].find(x => x.id === el.dataset.ps); const pw = ps.powers.find(x => x.id === el.dataset.id); if (!+pw.die) return; addPool({ die: +pw.die, label: pw.name, setKey: ps.id }); };
-A.poolAbility = el => { const C = curC(); const a = C.entries[el.dataset.set].find(x => x.id === el.dataset.id); addPool({ die: +a.die, label: a.name, setKey: el.dataset.set }); };
+A.poolAbility = el => { const C = curC(); const a = (C.entries[el.dataset.set] || []).find(x => x.id === el.dataset.id); if (!a || a.shutdown) return toast('That gear is lost, broken or stolen right now.', 'bad'); addPool({ die: +a.die, label: a.name, setKey: el.dataset.set }); };
 A.poolVehicle = el => { const S = curS(), C = curC(); const v = C.vehicles.find(x => x.id === el.dataset.v); if (!v) return; const j = +el.dataset.j; addPool({ die: +((v.r || {})[j] || S.vehicle.die), label: (v.name || 'Vehicle') + ' ' + S.vehicle.traits[j].name, setKey: 'veh:' + v.id }); };
 A.poolRes = el => {
   const C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id);
@@ -3097,7 +3162,7 @@ A.pickFromFile = () => {
     else if (set.kind === 'distinctions') (C.entries[set.id] || []).forEach((d, k) => { if (d.name) { items.push(`<button class="chip click" data-act="poolDist2" data-k="${k}">${dieSvg(+d.die || 8)}${esc(d.name)}</button>`); items.push(`<button class="chip click" data-act="poolHinder2" data-k="${k}">${dieSvg(4)}${esc(d.name)} (Hinder)</button>`); } });
     else if (set.kind === 'open') (C.entries[set.id] || []).forEach(e => { if (e.name && +e.die) items.push(`<button class="chip click" data-act="poolEntry2" data-set="${esc(set.id)}" data-id="${esc(e.id)}">${dieSvg(e.die)}${esc(e.name)}</button>`); });
     else if (set.kind === 'powersets') (C.entries[set.id] || []).forEach(ps => { if (!ps.shutdown) ps.powers.forEach(pw => { if (+pw.die) items.push(`<button class="chip click" data-act="poolPower2" data-set="${esc(set.id)}" data-ps="${esc(ps.id)}" data-id="${esc(pw.id)}">${dieSvg(pw.die)}${esc(pw.name)}</button>`); }); });
-    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${esc(set.id)}" data-id="${esc(a.id)}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
+    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name && !a.shutdown) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${esc(set.id)}" data-id="${esc(a.id)}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
     if (items.length) groups.push(`<div class="pickgrp"><div class="pg">${esc(set.name)}</div><div class="trait-picker">${items.join('')}</div></div>`);
   });
   const sp = (C.specs || []).filter(s => s.name); if (sp.length) groups.push(`<div class="pickgrp"><div class="pg">Specialties</div><div class="trait-picker">${sp.map(s => `<button class="chip click" data-act="poolSpec2" data-id="${esc(s.id)}">${dieSvg(s.die || 6)}${esc(s.name)}</button>`).join('')}</div></div>`);
@@ -3503,14 +3568,15 @@ VIEWS.rules = () => {
     const mods = [];
     if (set.statements) mods.push(TRAIT_MODS.statements); if (set.sfx && set.kind !== 'distinctions') mods.push(TRAIT_MODS.sfx); if (set.specialties) { mods.push(TRAIT_MODS.specialties); if (S.spec.multiLevel) mods.push(TRAIT_MODS.multiLevel); } if (set.split) mods.push(TRAIT_MODS.split); if (set.pyramid) mods.push(TRAIT_MODS.pyramid);
     if (set.kind === 'distinctions') { if (S.dist.highlightSet) mods.push(TRAIT_MODS.highlight); }
-    if (set.kind === 'powersets') mods.push(TRAIT_MODS.limits);
+    if (set.kind === 'powersets' || set.flavor === 'powers') mods.push(TRAIT_MODS.limits); if (set.flavor === 'gear') mods.push(TRAIT_MODS.gear);
     if (mods.length) inner += mods.map(m => `<p class="small" style="margin:4px 0 0"><b class="k">${esc(m.name)}</b> ${refTag(m.ref)} ${esc(m.sum)}</p>`).join('');
     return `<div class="rule"><h4><span>${esc(set.name)} ${set.prime ? '<span class="tag ink">Prime</span>' : ''}</span>${refTag(F.ref)}</h4>${inner}</div>`;
   }).join('');
   const libs = [];
   if (S.dist.library.length) libs.push(`<h3>${esc(T(S, 'distinctions'))}</h3><div class="rulegrid">${S.dist.library.map(d => `<div class="rule"><h4>${esc(d.name)}</h4><p class="desc">${esc(d.desc)}</p>${hlNames(S, d)}${(d.sfx || []).map(x => `<p class="small"><b class="k">${esc(x.name)}:</b> ${esc(x.text)}</p>`).join('')}</div>`).join('')}</div>`);
   if (S.lib.powersets.length && S.sets.some(x => x.kind === 'powersets')) libs.push(`<h3>Power sets</h3><div class="rulegrid">${S.lib.powersets.map(ps => `<div class="rule"><h4>${esc(ps.name)}</h4><p class="desc">${esc(ps.desc)}</p><p class="small">${(ps.powers || []).map(p => `${esc(p.name)} ${dlabel(p.die)}`).join(' · ')}</p>${(ps.sfx || []).map(x => `<p class="small"><b class="k">${esc(x.name)}:</b> ${esc(x.text)}</p>`).join('')}${(ps.limits || []).map(x => `<p class="small"><b class="k">${esc(T(S, 'limit'))}: ${esc(x.name)}.</b> ${esc(x.text)}</p>`).join('')}</div>`).join('')}</div>`);
-  if (S.lib.abilities.length && S.sets.some(x => x.kind === 'abilities')) libs.push(`<h3>Abilities</h3><div class="rulegrid">${S.lib.abilities.map(a => `<div class="rule"><h4>${esc(a.name)} ${dlabel(a.die)}</h4><p class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</p><p class="desc">${esc(a.desc)}</p>${(a.sfx || []).map(x => `<p class="small"><b class="k">${esc(x.name)}:</b> ${esc(x.text)}</p>`).join('')}</div>`).join('')}</div>`);
+  if (S.lib.gear.length && S.sets.some(x => x.flavor === 'gear')) libs.push(`<h3>Gear</h3><div class="rulegrid">${S.lib.gear.map(a => `<div class="rule"><h4>${esc(a.name)} ${dlabel(a.die)}</h4><p class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</p><p class="desc">${esc(a.desc)}</p>${(a.sfx || []).map(x => `<p class="small"><b class="k">${esc(x.name)}:</b> ${esc(x.text)}</p>`).join('')}${(a.limits || []).map(x => `<p class="small"><b class="k">${esc(T(S, 'limit'))}: ${esc(x.name)}.</b> ${esc(x.text)}</p>`).join('')}</div>`).join('')}</div>`);
+  if (S.lib.abilities.length && S.sets.some(x => x.flavor === 'abilities')) libs.push(`<h3>Abilities</h3><div class="rulegrid">${S.lib.abilities.map(a => `<div class="rule"><h4>${esc(a.name)} ${dlabel(a.die)}</h4><p class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</p><p class="desc">${esc(a.desc)}</p>${(a.sfx || []).map(x => `<p class="small"><b class="k">${esc(x.name)}:</b> ${esc(x.text)}</p>`).join('')}</div>`).join('')}</div>`);
   if (S.lib.talents.length && S.sets.some(x => x.kind === 'talents')) libs.push(`<h3>Talents</h3><div class="rulegrid">${S.lib.talents.map(t => `<div class="rule"><h4>${esc(t.name)}${t.group ? ` <span class="tag ink">${esc(t.group)}</span>` : ''}</h4><p class="desc">${esc(t.desc)}</p><p class="small"><b class="k">Activation:</b> ${esc(t.activation)}<br><b class="k">Effect:</b> ${esc(t.effect)}</p></div>`).join('')}</div>`);
   if (S.creation.methods.archetypes && S.lib.archetypes.length) libs.push(`<h3>Archetypes</h3><div class="rulegrid">${S.lib.archetypes.map(a => `<div class="rule"><h4>${esc(a.name)}</h4><p class="desc">${esc(a.pitch)}</p><p class="small">${esc((a.dists || []).map(d => d.name).filter(Boolean).join(' · '))}</p></div>`).join('')}</div>`);
   if (S.lib.sfx.length) libs.push(`<h3>${esc(T(S, 'sfx'))}</h3><div class="rulegrid">${S.lib.sfx.map(x => `<div class="rule"><h4>${esc(x.name)}</h4><p>${esc(x.text)}</p></div>`).join('')}</div>`);
@@ -3556,7 +3622,7 @@ function creationSteps(S) {
   steps.push(`<b class="k">Pick a method:</b> ${esc(ms.join(', ') || 'scratch-built')}.`);
   steps.push(`<b class="k">Name and concept.</b> Who they are, where they came from.`);
   S.sets.forEach(set => steps.push(`<b class="k">${esc(set.name)}:</b> ${esc(ruleText(S, set))}`));
-  const payers = S.sets.filter(x => (x.kind === 'open' && x.create.mode === 'pool') || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
+  const payers = S.sets.filter(x => (x.kind === 'open' && (x.create.mode === 'pool' || x.create.mode === 'powersteps')) || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
   if (S.sets.some(x => x.specialties)) payers.push('specialties');
   if (payers.length && +S.creation.pool) steps.push(`<b class="k">Spend ${S.creation.pool} ${esc(S.creation.poolName.toLowerCase())}</b> on ${esc(payers.join(', '))}.`);
   if (on(S, 'milestones')) steps.push(`<b class="k">Choose two milestones</b>, one shared with the group and one personal.`);
@@ -3626,7 +3692,9 @@ function pathMapView(S) {
 
 /* ============ Online campaigns: live sync through Firebase (shared by the GM app and the player app) ============
    Firestore layout (rules in firestore.rules):
-     tables/{tid}                 { gm, gmName, name, open, closed, code, settingJson, settingUpdated, created, at }
+     tables/{tid}                 { gm, gmName, name, open, closed, created, at, v }   meta only; members-only read
+     tables/{tid}/private/setting { json, updated, by, at }   the setting itself; members-only read, GM writes
+     (legacy tables kept settingJson on the table doc; the GM client migrates it into private/setting on load)
      tables/{tid}/members/{uid}   { name, role, joined }
      tables/{tid}/chars/{cid}     { owner, ownerName, name, hidden, json, updated, by, at }
      tables/{tid}/rolls/{rid}     { by, who, name, text, at }
@@ -3651,7 +3719,7 @@ function netCanWrite(c) { if (!c) return false; const T = netT(c); if (!T) retur
 function netReadOnly(c) { return !!c && !netCanWrite(c); }
 function netActive() { return DB.net && Object.values(DB.net.tables).some(T => !T.gone); }
 function netJsonS(S) { return JSON.stringify(Object.assign({}, S, { table: undefined, lock: undefined })); }
-function netJsonC(c) { return JSON.stringify(Object.assign({}, c, { table: undefined })); }
+function netJsonC(c) { return JSON.stringify(Object.assign({}, c, { table: undefined, docId: undefined, id: c.docId || c.id })); }   // docId: local alias when the same char id exists in two campaigns
 function netRand(n, al) {
   const a = new Uint32Array(n); (window.crypto || window.msCrypto).getRandomValues(a);
   return Array.from(a, x => al[x % al.length]).join('');
@@ -3659,7 +3727,11 @@ function netRand(n, al) {
 function netId(n = 20) { return netRand(n, 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'); }
 const CODE_AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function netCodeNorm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-function netCodeFmt(c) { c = netCodeNorm(c); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
+function netCodeFmt(c) { c = netCodeNorm(c); return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }  // new codes are 8; 6-char codes from before still join
+
+function netTs(v) { if (!v) return 0; if (typeof v === 'number') return v; if (v.toMillis) return v.toMillis(); if (v.seconds) return v.seconds * 1000; return 0; }
+function netServerTs() { try { return firebase.firestore.FieldValue.serverTimestamp(); } catch (e) { return Date.now(); } }
+function netLocalMs(iso) { const t = Date.parse(iso || '') || 0; return t > Date.now() + 300000 ? 0 : t; }  // a future-dated local clock doesn't win forever
 
 /* ---------- configuration and loading ---------- */
 function netCfg() { const w = window.PF_FIREBASE; return (w && w.apiKey && w.projectId ? w : null) || DB.net.cfg || null; }
@@ -3753,7 +3825,7 @@ function netWipeLocal() {   // the player app keeps nothing that isn't the signe
   Object.keys(NET.subs).forEach(netUnwatch);
   DB.settings = {}; DB.chars = {}; DB.gm = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = ''; DB.net.name = ''; DB.net.email = ''; DB.net.codeDraft = ''; NET.pw = '';
   DB.ui.settingId = null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = 'home';
-  NET.seen = {}; NET.sent = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
+  NET.seen = {}; NET.sent = {}; NET.turnSeen = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }   // right away, not on the usual delay
   save();
 }
@@ -3765,7 +3837,7 @@ function netSignedOut(had) {
 async function netOnUser(changed) {
   const u = NET.user, me = u.uid;
   if (changed) {
-    Object.keys(NET.subs).forEach(netUnwatch); NET.seen = {}; NET.sent = {};
+    Object.keys(NET.subs).forEach(netUnwatch); NET.seen = {}; NET.sent = {}; NET.turnSeen = {};
     if (APP_MODE === 'play') netWipeLocal();
     else Object.keys(DB.net.tables).forEach(tid => netForget(tid, true));   // those campaigns belong to the other account; local copies stay in the vault
   }
@@ -3840,6 +3912,7 @@ function netWatch(tid) {
   const ref = tableRef(tid); const u = [];
   const fail = err => netTableErr(tid, err);
   u.push(ref.onSnapshot(s => netOnTable(tid, s), fail));
+  u.push(ref.collection('private').doc('setting').onSnapshot(s => netOnSetting(tid, s), fail));
   const cq = T.role === 'gm' ? ref.collection('chars') : ref.collection('chars').where('hidden', '==', false);
   u.push(cq.onSnapshot(qs => netOnChars(tid, qs), fail));
   u.push(ref.collection('members').onSnapshot(qs => { const gmUid = (NET.meta[tid] || {}).gm; NET.members[tid] = qs.docs.map(d => { const m = Object.assign({ uid: d.id }, d.data()); m.name = asStr(m.name).slice(0, 40); m.role = gmUid ? (m.uid === gmUid ? 'gm' : 'player') : (m.role === 'gm' ? 'gm' : 'player'); m.joined = asNum(m.joined, 0, 4102444800000, 0); return m; }).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
@@ -3847,7 +3920,7 @@ function netWatch(tid) {
   u.push(ref.collection('checks').orderBy('created', 'desc').limit(20).onSnapshot(qs => netOnChecks(tid, qs), fail));
   NET.subs[tid] = u;
 }
-function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; }
+function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; if (NET.turnSeen) Object.keys(NET.turnSeen).forEach(k => { if (k.startsWith(tid + ':')) delete NET.turnSeen[k]; }); delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; }
 function netTableErr(tid, err) {
   const T = DB.net.tables[tid]; if (!T) return;
   if (err && err.code === 'permission-denied') return netTableGone(tid, T.role === 'gm' ? 'denied' : 'removed');
@@ -3861,6 +3934,45 @@ function netTableGone(tid, why) {
   if (why === 'closed' || why === 'removed') netUserDocDrop(tid);
   save(); netRender();
 }
+function netApplySetting(tid, json, updated, atMs) {
+  const T = DB.net.tables[tid]; if (!T || typeof json !== 'string' || json.length > 1000000) return false;
+  const key = 's:' + tid;
+  if (json === NET.seen[key]) return false;
+  let local = DB.settings[T.settingId];
+  if (local && local.table && local.table !== tid) { T.settingId = uid('s_'); local = null; }   // same setting id in another campaign: keep both copies
+  const amGM = T.role === 'gm';
+  if (amGM && local) {
+    const dirty = NET.sent[key] !== undefined && netJsonS(local) !== NET.sent[key];
+    if (dirty) return false;   // our unsent edit goes out on the next scan and wins by arrival, not by clock
+    if (NET.sent[key] === undefined && netLocalMs(local.updated) > (atMs || 0) && netJsonS(local) !== json) return false;
+  }
+  let st; try { st = JSON.parse(json); } catch (e) { return false; }
+  if (!isObj(st)) return false;
+  cleanDeep(st, 0);
+  if (T.settingId) st.id = T.settingId; else if (!safeId(st.id)) st.id = uid('s_');
+  st.table = tid; st.lock = amGM ? null : { hash: '', at: now(), table: true };
+  DB.settings[st.id] = normalizeSetting(st); T.settingId = st.id;
+  Object.values(DB.chars).forEach(c => { if (c.settingId === st.id) normalizeChar(c, DB.settings[st.id]); });
+  NET.seen[key] = json; NET.sent[key] = netJsonS(DB.settings[st.id]);
+  return true;
+}
+function netOnSetting(tid, snap) {
+  if (!snap.exists) return;
+  const d = snap.data();
+  if (netApplySetting(tid, d.json, d.updated, netTs(d.at))) { save(); netRender(); }
+}
+async function netMigrateTable(tid, d) {
+  // Legacy layout: settingJson lived on the (formerly world-readable) table doc. Move it behind membership.
+  NET.migrating = NET.migrating || {};
+  if (NET.migrating[tid]) return; NET.migrating[tid] = true;
+  const ref = tableRef(tid);
+  try {
+    const priv = await ref.collection('private').doc('setting').get();
+    if (!priv.exists) await ref.collection('private').doc('setting').set({ json: d.settingJson, updated: d.settingUpdated || '', by: netUid(), at: netServerTs() });
+    await ref.update({ settingJson: firebase.firestore.FieldValue.delete(), settingUpdated: firebase.firestore.FieldValue.delete(), code: firebase.firestore.FieldValue.delete(), v: 2, at: netServerTs() });
+  } catch (e) { /* old rules may refuse the new shape; the setting still works from the table doc until rules are republished */ }
+  delete NET.migrating[tid];
+}
 function netOnTable(tid, snap) {
   const T = DB.net.tables[tid]; if (!T) return;
   if (!snap.exists) return netTableGone(tid, 'closed');
@@ -3869,20 +3981,15 @@ function netOnTable(tid, snap) {
   T.name = d.name || T.name; T.gmName = d.gmName || '';
   const amGM = d.gm === netUid();
   if (amGM !== (T.role === 'gm')) { T.role = amGM ? 'gm' : 'player'; netUnwatch(tid); setTimeout(() => netWatch(tid), 0); }
-  const key = 's:' + tid; let applied = false;
-  if (d.settingJson && d.settingJson !== NET.seen[key]) {
-    const local = DB.settings[T.settingId];
-    const unsent = local && NET.sent[key] !== undefined && netJsonS(local) !== NET.sent[key];
-    if (!(amGM && unsent && (local.updated || '') > (d.settingUpdated || ''))) {
-      let s; try { s = JSON.parse(d.settingJson); } catch (e) { return; }
-      if (!isObj(s)) return;
-      cleanDeep(s, 0);
-      if (T.settingId) s.id = T.settingId; else if (!safeId(s.id)) s.id = uid('s_');
-      s.table = tid; s.lock = amGM ? null : { hash: '', at: now(), table: true };
-      DB.settings[s.id] = normalizeSetting(s); T.settingId = s.id;
-      Object.values(DB.chars).forEach(c => { if (c.settingId === s.id) normalizeChar(c, DB.settings[s.id]); });
-      NET.seen[key] = d.settingJson; NET.sent[key] = netJsonS(DB.settings[s.id]); applied = true;
-    }
+  if (amGM && T.code) {   // keep the code doc's peek fields honest (join card shows open/closed)
+    const sig = [d.name || '', d.gmName || '', d.open !== false].join('|');
+    NET.codeSync = NET.codeSync || {};
+    if (NET.codeSync[tid] !== sig) { NET.codeSync[tid] = sig; NET.db.collection('codes').doc(T.code).update({ name: d.name || 'Campaign', gmName: d.gmName || '', open: d.open !== false, at: Date.now() }).catch(() => { }); }
+  }
+  let applied = false;
+  if (d.settingJson) {   // legacy layout, pre-migration
+    applied = netApplySetting(tid, d.settingJson, d.settingUpdated, netTs(d.at));
+    if (amGM) netMigrateTable(tid, d);
   }
   save();
   if (applied) netRender(); else netRefresh();
@@ -3891,33 +3998,38 @@ function netOnChars(tid, qs) {
   const T = DB.net.tables[tid]; if (!T) return;
   let changed = false;
   qs.docChanges().forEach(ch => {
-    const id = ch.doc.id, key = 'c:' + id;
+    const id = ch.doc.id, key = 'c:' + tid + ':' + id;
+    const mine = Object.values(DB.chars).find(x => x.table === tid && (x.docId || x.id) === id);
     if (ch.type === 'removed') {
-      const c = DB.chars[id];
-      if (c && c.table === tid) { delete DB.chars[id]; if (DB.ui.charId === id) { DB.ui.charId = null; DB.ui.cview = 'list'; } changed = true; }
+      if (mine) { delete DB.chars[mine.id]; if (DB.ui.charId === mine.id) { DB.ui.charId = null; DB.ui.cview = 'list'; } changed = true; }
       delete NET.seen[key]; delete NET.sent[key]; return;
     }
     const d = ch.doc.data();
     if (!safeId(id) || typeof d.json !== 'string' || d.json.length > 1000000) return;
     if (d.json === NET.seen[key]) return;
-    const local = DB.chars[id];
-    if (local && NET.sent[key] !== undefined && netJsonC(local) !== NET.sent[key] && (local.updated || '') > (d.updated || '')) return; // our newer edit goes out on the next scan
+    const local = mine;
+    if (local && NET.sent[key] !== undefined && netJsonC(local) !== NET.sent[key]) return; // our unsent edit goes out on the next scan and wins by arrival, not by clock
+    if (local && NET.sent[key] === undefined && netLocalMs(local.updated) > netTs(d.at) && netJsonC(local) !== d.json) return; // local copy is newer than the server's last write
     let c; try { c = JSON.parse(d.json); } catch (e) { return; }
     if (!isObj(c)) return;
     cleanDeep(c, 0); cleanPortrait(c);
-    c.id = id; c.table = tid; c.owner = asStr(d.owner); c.ownerName = asStr(d.ownerName).slice(0, 60); c.hidden = !!d.hidden;
+    // Same character id in another campaign (or offline): keep both, alias this copy locally.
+    if (mine) { c.id = mine.id; if (mine.docId) c.docId = id; }
+    else if (DB.chars[id]) { c.id = id + '~' + tid.slice(0, 6); c.docId = id; }
+    else c.id = id;
+    c.table = tid; c.owner = asStr(d.owner); c.ownerName = asStr(d.ownerName).slice(0, 60); c.hidden = !!d.hidden;
     const S = DB.settings[T.settingId] || DB.settings[c.settingId];
     if (S) { c.settingId = S.id; normalizeChar(c, S); }
-    DB.chars[id] = c; NET.seen[key] = d.json; NET.sent[key] = netJsonC(c); changed = true;
+    DB.chars[c.id] = c; NET.seen[key] = d.json; NET.sent[key] = netJsonC(c); changed = true;
   });
   if (changed) { save(); netRender(); }
 }
 function netOnRolls(tid, qs) {
-  const list = qs.docs.map(d => { const r = Object.assign({ id: d.id }, d.data()); r.who = asStr(r.who).slice(0, 80); r.name = asStr(r.name).slice(0, 60); r.text = asStr(r.text).slice(0, 500); r.at = Math.min(asNum(r.at, 0, 4102444800000, 0), Date.now()); return r; });
+  const list = qs.docs.map(d => { const r = Object.assign({ id: d.id }, d.data()); r.who = asStr(r.who).slice(0, 80); r.name = asStr(r.name).slice(0, 60); r.text = asStr(r.text).slice(0, 500); r.at = Math.min(netTs(r.at) || asNum(r.at, 0, 4102444800000, 0), Date.now()); return r; });
   if (NET.rollInit[tid]) {
     qs.docChanges().forEach(ch => {
       if (ch.type !== 'added') return; const r = ch.doc.data();
-      if (r.by !== netUid() && Date.now() - (r.at || 0) < 60000 && DB.ui.tab !== 'dice') toast(`${r.who || r.name || 'Someone'} ${r.text}`.slice(0, 160));
+      if (r.by !== netUid() && Date.now() - (netTs(r.at) || 0) < 60000 && DB.ui.tab !== 'dice') toast(`${r.who || r.name || 'Someone'} ${r.text}`.slice(0, 160));
     });
   }
   NET.rollInit[tid] = true; NET.rolls[tid] = list;
@@ -3944,18 +4056,19 @@ const netScan = debounce(() => {
         if (new Blob([j]).size > 950000) toast('This setting is too big to share online.', 'bad');
         else {
         NET.sent[key] = j; NET.seen[key] = j;
-        ref.update({ settingJson: j, name: S.name || 'Untitled setting', settingUpdated: S.updated || '', at: Date.now() }).catch(e => netWriteErr(e, key, 'the setting'));
+        ref.collection('private').doc('setting').set({ json: j, updated: S.updated || '', by: me, at: netServerTs() }).catch(e => netWriteErr(e, key, 'the setting'));
+        ref.update({ name: S.name || 'Untitled setting', gmName: DB.net.name || '', v: 2, settingJson: firebase.firestore.FieldValue.delete(), settingUpdated: firebase.firestore.FieldValue.delete(), at: netServerTs() }).catch(() => { });
         }
       }
     }
     Object.values(DB.chars).forEach(c => {
       if (c.table !== tid || !netCanWrite(c)) return;
       if (!c.owner) { c.owner = me; c.ownerName = DB.net.name || ''; }
-      const j = netJsonC(c), key = 'c:' + c.id;
+      const j = netJsonC(c), key = 'c:' + tid + ':' + (c.docId || c.id);
       if (j === NET.sent[key]) return;
       if (new Blob([j]).size > 950000) { if (!NET.errShown[key]) { NET.errShown[key] = true; toast(`${c.name || 'A character'} is too big to share. Try a smaller portrait.`, 'bad'); } return; }
       NET.sent[key] = j; NET.seen[key] = j;
-      ref.collection('chars').doc(c.id).set({ owner: c.owner, ownerName: c.ownerName || '', name: c.name || '', hidden: !!c.hidden, json: j, updated: c.updated || '', by: me, at: Date.now() })
+      ref.collection('chars').doc(c.docId || c.id).set({ owner: c.owner, ownerName: c.ownerName || '', name: c.name || '', hidden: !!c.hidden, json: j, updated: c.updated || '', by: me, at: netServerTs() })
         .catch(e => netWriteErr(e, key, c.name || 'a character'));
     });
   });
@@ -3963,7 +4076,7 @@ const netScan = debounce(() => {
 
 /* hooks called from the rest of the app */
 function netClaim(c, S) {
-  delete c.table; delete c.owner; delete c.ownerName; delete c.hidden;
+  delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; delete c.docId;
   const T = netT(S); if (!T) return c;
   c.table = S.table; c.owner = netUid(); c.ownerName = DB.net.name || ''; c.hidden = false;
   if (T.role !== 'gm' && !c.player) c.player = DB.net.name || '';
@@ -3972,14 +4085,16 @@ function netClaim(c, S) {
 function netRoll(entry) {
   const S = curS(); const T = netT(S);
   if (!T || !DB.net.shareRolls || NET.status !== 'online' || !NET.subs[S.table]) return;
-  tableRef(S.table).collection('rolls').add({ by: netUid(), who: String(entry.who || '').slice(0, 80), name: (DB.net.name || '').slice(0, 60), text: String(entry.text || '').slice(0, 500), at: Date.now() })
+  if (Date.now() - (NET.lastRollAt || 0) < 400) return;   // shared-roll sanity throttle
+  NET.lastRollAt = Date.now();
+  tableRef(S.table).collection('rolls').add({ by: netUid(), who: String(entry.who || '').slice(0, 80), name: (DB.net.name || '').slice(0, 60), text: String(entry.text || '').slice(0, 500), at: netServerTs() })
     .catch(e => toast('Couldn\'t share that roll: ' + (e.message || e), 'bad'));
 }
 function netDeleteChar(c) {
   const T = netT(c);
   if (!T || !NET.db || !netCanWrite(c)) return;
-  tableRef(c.table).collection('chars').doc(c.id).delete().catch(e => toast('Couldn\'t remove it from the campaign: ' + (e.message || e), 'bad'));
-  delete NET.seen['c:' + c.id]; delete NET.sent['c:' + c.id];
+  tableRef(c.table).collection('chars').doc(c.docId || c.id).delete().catch(e => toast('Couldn\'t remove it from the campaign: ' + (e.message || e), 'bad'));
+  delete NET.seen['c:' + c.table + ':' + (c.docId || c.id)]; delete NET.sent['c:' + c.table + ':' + (c.docId || c.id)];
 }
 function netRender() {
   const a = document.activeElement;
@@ -3996,11 +4111,11 @@ async function netNewCode(tid, quiet) {
   const ref = tableRef(tid), me = netUid(), T = DB.net.tables[tid];
   const old = (T && T.code) || (NET.meta[tid] || {}).code;
   for (let i = 0; i < 6; i++) {
-    const code = netRand(6, CODE_AL);
+    const code = netRand(8, CODE_AL);
     try {
       const s = await NET.db.collection('codes').doc(code).get();
       if (s.exists) continue;
-      await NET.db.collection('codes').doc(code).set({ table: tid, gm: me, name: (T && T.name) || 'Campaign', at: Date.now() });
+      await NET.db.collection('codes').doc(code).set({ table: tid, gm: me, name: (T && T.name) || 'Campaign', gmName: DB.net.name || '', open: (NET.meta[tid] || {}).open !== false, at: Date.now() });
       if (T) { T.code = code; netUserDoc(tid, 'gm', T.name, code); save(); }
       ref.update({ code: firebase.firestore.FieldValue.delete() }).catch(() => { }); // scrub legacy copies; the code never lives on the table
       if (old && old !== code) NET.db.collection('codes').doc(old).delete().catch(() => { });
@@ -4019,55 +4134,66 @@ async function netCreateTable(S, bring) {
   S.lock = null; S.table = tid; touch(S);
   const j = netJsonS(S);
   try {
-    await ref.set({ gm: me, gmName: DB.net.name, name: S.name || 'Untitled setting', open: true, settingJson: j, settingUpdated: S.updated || '', created: Date.now(), at: Date.now() });
+    await ref.set({ gm: me, gmName: DB.net.name, name: S.name || 'Untitled setting', open: true, closed: false, v: 2, created: Date.now(), at: netServerTs() });
+    await ref.collection('private').doc('setting').set({ json: j, updated: S.updated || '', by: me, at: netServerTs() });
     await ref.collection('members').doc(me).set({ name: DB.net.name, role: 'gm', joined: Date.now() });
   } catch (e) { delete S.table; save(); return toast('Couldn\'t open the campaign: ' + (e.code === 'permission-denied' ? 'Firebase refused it. Did you publish the security rules?' : e.message), 'bad'); }
   NET.seen['s:' + tid] = NET.sent['s:' + tid] = j;
   DB.net.tables[tid] = { role: 'gm', settingId: S.id, name: S.name, gmName: DB.net.name, joined: now() };
   netUserDoc(tid, 'gm', S.name);
-  if (bring) charsOf(S).forEach(c => { c.table = tid; c.owner = me; c.ownerName = DB.net.name; c.hidden = false; });
+  if (bring) charsOf(S).filter(c => !c.table || c.table === tid).forEach(c => { c.table = tid; c.owner = me; c.ownerName = DB.net.name; c.hidden = false; });
   netWatch(tid); save(); render();
   const code = await netNewCode(tid, true);
   toast(code ? `Your campaign is online. Room code: ${netCodeFmt(code)}` : 'Your campaign is online.');
 }
 async function netCodeGo(raw) {
   const code = netCodeNorm(raw);
-  if (code.length < 6) return toast('Room codes have 6 letters and numbers, like K7Q-M2X.', 'bad');
+  if (code.length < 6) return toast('Room codes look like K7QM-2X9P. Check it with your GM.', 'bad');
   if (!(await netConnect()) || !NET.user) { NET.pendingCode = code; return; }
   let s; try { s = await NET.db.collection('codes').doc(code).get(); } catch (e) { return toast('Couldn\'t check that code: ' + (e.message || e), 'bad'); }
   if (!s.exists) return toast('No campaign has that room code. Check it with your GM.', 'bad');
   DB.net.codeDraft = ''; save();
-  netPeek(s.data().table);
+  const d = s.data();
+  netPeek(d.table, { name: d.name || 'A Cortex Prime campaign', gmName: d.gmName || '', open: d.open });
 }
 function netOpenCampaign(tid) {
   const T = DB.net.tables[tid]; if (!T || !T.settingId || !DB.settings[T.settingId]) return toast('Still loading that campaign…');
   DB.ui.settingId = T.settingId; DB.ui.tab = 'chars'; DB.ui.cview = 'list'; DB.ui.charId = null; window.scrollTo(0, 0); render();
 }
-async function netPeek(tid) {
+async function netPeek(tid, meta) {
   if (DB.net.tables[tid] && !DB.net.tables[tid].gone) { NET.joining = null; toast(`You're already in “${DB.net.tables[tid].name}”.`); netOpenCampaign(tid); return; }
-  NET.joining = { tid }; render();
-  try {
-    const s = await tableRef(tid).get();
-    NET.joining = s.exists && !s.data().closed ? { tid, meta: s.data() } : { tid, missing: true };
-  } catch (e) { NET.joining = { tid, error: e.message || 'Could not read the campaign.' }; }
+  // The table doc itself is members-only now; the code doc carries just enough to show the join card.
+  NET.joining = { tid, meta: meta || { name: 'A Cortex Prime campaign', gmName: '' } };
   render();
 }
 async function netJoin(tid, name) {
   name = (name || '').trim().slice(0, 40);
   if (!name) return toast('Add your name so the GM knows who joined.', 'bad');
   if (!(await netConnect()) || !NET.user) return toast('Sign in first.', 'bad');
-  const ref = tableRef(tid);
-  let snap; try { snap = await ref.get(); } catch (e) { return toast('Couldn\'t read that campaign: ' + e.message, 'bad'); }
-  if (!snap.exists || snap.data().closed) return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
-  const d = snap.data(), me = netUid(), role = d.gm === me ? 'gm' : 'player';
+  const ref = tableRef(tid), me = netUid();
+  // Join first (rules check the campaign is open), then read the members-only docs.
+  let role = 'player';
   try { await ref.collection('members').doc(me).set({ name, role, joined: Date.now() }); }
-  catch (e) { return toast(d.open === false ? 'Your GM has closed this campaign to new players.' : 'Couldn\'t join: ' + (e.message || e), 'bad'); }
+  catch (e1) {
+    try { await ref.collection('members').doc(me).set({ name, role: 'gm', joined: Date.now() }); role = 'gm'; }
+    catch (e) { return toast('Couldn\'t join. The GM may have closed joining, or the campaign is gone. Ask them for a fresh code.', 'bad'); }
+  }
+  let snap; try { snap = await ref.get(); } catch (e) { snap = null; }
+  if (!snap || !snap.exists || snap.data().closed) {
+    try { await ref.collection('members').doc(me).delete(); } catch (e) { }
+    return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
+  }
+  const d = snap.data(); role = d.gm === me ? 'gm' : 'player';
   DB.net.name = name;
-  let sid; try { sid = JSON.parse(d.settingJson).id; } catch (e) { sid = uid('s_'); }
+  let sid = uid('s_'), settingJson = d.settingJson || '';
+  if (!settingJson) { try { const ps = await ref.collection('private').doc('setting').get(); if (ps.exists) settingJson = ps.data().json || ''; } catch (e) { } }
+  try { sid = JSON.parse(settingJson).id || sid; } catch (e) { }
+  if (DB.settings[sid] && DB.settings[sid].table !== tid) sid = uid('s_');   // don't overwrite a same-id setting from elsewhere
   delete NET.seen['s:' + tid];
   DB.net.tables[tid] = { role, settingId: sid, name: d.name, gmName: d.gmName || '', joined: now() };
   netUserDoc(tid, role, d.name);
   netOnTable(tid, snap);
+  if (settingJson) netApplySetting(tid, settingJson, '', Date.now());
   netWatch(tid);
   NET.joining = null;
   DB.ui.settingId = sid; DB.ui.tab = 'chars'; DB.ui.cview = 'list'; DB.ui.charId = null;
@@ -4078,12 +4204,12 @@ function netForget(tid, localOnly) {
   netUnwatch(tid);
   const S = DB.settings[T.settingId];
   if (APP_MODE === 'play') {   // no vault here: drop the campaign's data entirely
-    if (S) delete DB.settings[S.id];
+    if (S && S.table === tid) delete DB.settings[S.id];
     Object.values(DB.chars).forEach(c => { if (c.table === tid) delete DB.chars[c.id]; });
     if (DB.ui.settingId === T.settingId) { DB.ui.settingId = null; DB.ui.charId = null; DB.ui.tab = 'home'; }
   } else {
     if (S && S.table === tid) { delete S.table; if (T.role !== 'gm' && S.lock) S.lock.table = false; }
-    Object.values(DB.chars).forEach(c => { if (c.table === tid) { delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; } });
+    Object.values(DB.chars).forEach(c => { if (c.table === tid) { delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; delete c.docId; } });
   }
   delete NET.seen['s:' + tid]; delete NET.sent['s:' + tid];
   delete DB.net.tables[tid]; delete NET.members[tid]; delete NET.rolls[tid]; delete NET.meta[tid];
@@ -4100,9 +4226,9 @@ async function netClose(tid) {
   const code = (DB.net.tables[tid] || {}).code || (NET.meta[tid] || {}).code;
   let closedOk = true;
   try {
-    await ref.update({ closed: true, open: false, at: Date.now() });
+    await ref.update({ closed: true, open: false, at: netServerTs() });
     if (code) await NET.db.collection('codes').doc(code).delete();
-    for (const sub of ['chars', 'rolls', 'checks', 'members']) {
+    for (const sub of ['chars', 'rolls', 'checks', 'members', 'private']) {
       const qs = await ref.collection(sub).get();
       await Promise.all(qs.docs.map(d => d.ref.delete()));
     }
@@ -4255,7 +4381,9 @@ A.netCopy = el => {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, fallback); else fallback();
 };
 A.netCodeNew = el => netNewCode(el.dataset.tid);
-A.netOpen = el => { tableRef(el.dataset.tid).update({ open: el.checked }).then(() => toast(el.checked ? 'New players can join' : 'Joining closed. Players already in stay.')).catch(e => toast(e.message, 'bad')); };
+A.netOpen = el => { const tid = el.dataset.tid, T = DB.net.tables[tid];
+  tableRef(tid).update({ open: el.checked, at: netServerTs() }).then(() => toast(el.checked ? 'New players can join' : 'Joining closed. Players already in stay.')).catch(e => toast(e.message, 'bad'));
+  if (T && T.code) NET.db.collection('codes').doc(T.code).update({ open: el.checked, gmName: DB.net.name || '', name: T.name || 'Campaign', at: Date.now() }).catch(() => { }); };
 A.netKick = el => confirmBox(`Remove ${el.dataset.name || 'this player'} from the campaign? Their characters stay; you can hand them to someone else.`, () => {
   tableRef(el.dataset.tid).collection('members').doc(el.dataset.uid).delete().then(() => toast('Removed')).catch(e => toast(e.message, 'bad'));
 }, 'Remove');
@@ -4264,7 +4392,7 @@ A.netLeaveAsk = el => confirmBox('Leave this campaign? Your characters stay with
 A.netForget = el => netForget(el.dataset.tid);
 A.netJoinGo = () => netJoin(NET.joining.tid, DB.net.name);
 A.netCancelJoin = () => { NET.joining = null; render(); };
-A.netRetryJoin = () => { const t = NET.joining.tid; netPeek(t); };
+A.netRetryJoin = () => { const J = NET.joining; netPeek(J.tid, J.meta); };
 A.netCodeGo = () => netCodeGo(DB.net.codeDraft || '');
 A.netHide = el => { const c = DB.chars[el.dataset.id]; if (!c) return; c.hidden = el.dataset.v === '1'; touch(c); closeModal(); render(); toast(c.hidden ? 'Hidden from players' : 'Players can see it now'); };
 A.netHandAsk = () => {
@@ -4326,7 +4454,7 @@ VIEWS.home = () => {
   const tabs = Object.entries(DB.net.tables).sort((a, b) => (b[1].joined || '').localeCompare(a[1].joined || ''));
   const cards = tabs.map(([tid, T]) => playCard(tid, T, me)).join('');
   const join = `<div class="panel"><div class="bar">Join a campaign</div><div class="in stack">
-      <label class="fld"><span>Room code from your GM</span><input class="codein" value="${esc(netCodeFmt(DB.net.codeDraft || ''))}" data-bind="N.codeDraft" placeholder="K7Q-M2X" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="fld"><span>Room code from your GM</span><input class="codein" value="${esc(netCodeFmt(DB.net.codeDraft || ''))}" data-bind="N.codeDraft" placeholder="K7QM-2X9P" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div class="row"><button class="btn" data-act="netCodeGo">Find campaign</button></div></div></div>`;
   return `<div class="pagehead"><div><h1>Your campaigns</h1><p class="lede">Hello, ${esc(DB.net.name || 'adventurer')}. Pick a campaign to play, or join a new one with a room code.</p></div></div>
     <div class="netgrid"><div class="stack">${NET.joining ? netJoinCard() : ''}${cards || '<div class="card"><h3 style="margin-top:0">No campaigns yet</h3><p class="small muted" style="margin:0">Ask your GM for their room code and type it in to join.</p></div>'}</div>
@@ -4381,7 +4509,7 @@ function netMyTurn(chk, tid) {
   const T = DB.net.tables[tid]; if (!T || T.gone) return false;
   return chk.turn === 'gm' ? T.role === 'gm' : chk.turn === 'player' && chk.target === netUid();
 }
-function netTurnKey(chk) { return chk.id + ':' + (chk.rounds || []).length; }
+function netTurnKey(chk, tid) { return (tid || '') + ':' + chk.id + ':' + (chk.rounds || []).length; }
 function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
@@ -4390,6 +4518,7 @@ function netOnChecks(tid, qs) {
     if (!CHECK_NAMES[x.type]) x.type = 'other';
     if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
     if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
+    x.charId = safeId(x.charId) ? x.charId : ''; x.created = Math.min(asNum(x.created, 0, 4102444800000, 0), Date.now()); x.at = Math.min(asNum(x.at, 0, 4102444800000, 0), Date.now());
     x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
     if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
     x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
@@ -4397,7 +4526,7 @@ function netOnChecks(tid, qs) {
   NET.checks[tid] = list;
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
-    const k = netTurnKey(chk);
+    const k = netTurnKey(chk, tid);
     if (NET.turnSeen[k]) return;
     NET.turnSeen[k] = Date.now();
     if (!first || (chk.rounds || []).length === 0) {
@@ -4435,7 +4564,7 @@ A.netGoAsk = () => {
   const w = netWaitingOnMe()[0]; if (!w) return;
   const T = DB.net.tables[w.tid];
   if (T.settingId && DB.settings[T.settingId]) DB.ui.settingId = T.settingId;
-  if (w.chk.charId && DB.chars[w.chk.charId] && netCanWrite(DB.chars[w.chk.charId])) POOL.charId = w.chk.charId;
+  const wc = w.chk.charId && Object.values(DB.chars).find(c => (c.docId || c.id) === w.chk.charId && c.table === w.tid); if (wc && netCanWrite(wc)) POOL.charId = wc.id;
   DB.ui.tab = 'dice'; window.scrollTo(0, 0); render();
 };
 /* the number the current roll has to beat, for auto-picking dice */
@@ -4448,7 +4577,13 @@ function netCheckTarget() {
 
 /* ---------- turning local rolls into rounds ---------- */
 function netFreshRoll(chk, tid) {
-  const since = (NET.turnSeen || {})[netTurnKey(chk)] || 0;
+  const seenAt = (NET.turnSeen || {})[netTurnKey(chk, tid)] || 0;
+  // Fresh = rolled after the turn actually started (check created / last round), but never
+  // more than 30s before this device observed the turn. Fixes the GM creator race (rolling
+  // opposition before the snapshot echo) without letting pre-ask rolls lock in.
+  const turnStart = ((chk.rounds || []).length ? chk.at : chk.created) || chk.at || chk.created || 0;
+  const since = seenAt ? Math.max(turnStart, seenAt - 30000) : (turnStart || Infinity);
+  if (!isFinite(since)) return null;
   const S = curS();
   const T = DB.net.tables[tid];
   const cands = [];
@@ -4462,8 +4597,9 @@ function netFreshRoll(chk, tid) {
   }
   const R = POOL.last, o = outcome(Object.assign({}, R, { target: null }), S || {});
   if (o.overKeep || o.overEff) return null;
-  if (T.role !== 'gm' && chk.charId && R.charId !== chk.charId) return null;
+  if (T.role !== 'gm' && chk.charId && ((DB.chars[R.charId] || {}).docId || R.charId) !== chk.charId) return null;
   const C = DB.chars[R.charId];
+  if (C && T.settingId && C.settingId !== T.settingId) return null;   // rolled in another campaign
   return { kind: 'pool', total: o.total, effect: o.effects[0] || 0, hitches: o.hitches, botch: o.botch, who: C ? C.name : '', dice: R.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })).concat((R.hero || []).map(h => ({ d: h.die, v: h.val, r: h.val > 1 ? 'total' : '' }))).concat((R.resRolls || []).map(x => ({ d: x.die, v: x.val, r: 'res' }))) };
 }
 function netResolve(chk, rounds) {
@@ -4534,7 +4670,7 @@ A.netGiveIn = el => {
   const T = DB.net.tables[tid], side = T.role === 'gm' ? 'gm' : 'player';
   confirmBox(side === 'gm' ? 'Give in? The player wins the contest and describes how.' : `Give in? You lose on your own terms, take no complication, and ${chk.charName || 'your character'} earns 1 plot point.`, async () => {
     if (await netAppend(tid, chk, { side, who: side === 'gm' ? 'Opposition' : (chk.charName || DB.net.name), giveIn: true, total: 0, effect: 0, dice: [], hitches: 0, botch: false, at: Date.now() })) {
-      const C = DB.chars[chk.charId];
+      const C = Object.values(DB.chars).find(c => (c.docId || c.id) === chk.charId && c.table === tid);
       if (side === 'player' && C && netCanWrite(C)) { C.pp = Math.min(99, (+C.pp || 0) + 1); touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
       render();
     }
@@ -4580,8 +4716,11 @@ A.netAsk = el => {
   $('#askWho').onchange = () => { $('#askChar').innerHTML = charOpts($('#askWho').value); };
   $$('#askType button').forEach(b => b.onclick = () => { type = b.dataset.v; $$('#askType button').forEach(x => x.setAttribute('aria-pressed', x === b)); opts(); });
   $('#askGo').onclick = async () => {
+    if (Date.now() - (NET.lastAskAt || 0) < 250) return toast('One ask at a time — give that last one a second.', 'bad');
+    if (netChecks(tid).filter(c => c.status === 'open').length >= 20) return toast('Twenty rolls are already waiting. Clear some finished ones first.', 'bad');
+    NET.lastAskAt = Date.now();
     const who = members.find(m => m.uid === $('#askWho').value); const C = DB.chars[$('#askChar').value];
-    const chk = { type, label: $('#askLabel').value.trim().slice(0, 120), target: who.uid, targetName: who.name || '', charId: C ? C.id : '', charName: C ? (C.name || '') : '',
+    const chk = { type, label: $('#askLabel').value.trim().slice(0, 120), target: who.uid, targetName: who.name || '', charId: C ? (C.docId || C.id) : '', charName: C ? (C.name || '') : '',
       gm: netUid(), rounds: {}, n: 0, status: 'open', created: Date.now(), at: Date.now() };
     if (type === 'test') {
       chk.first = 'gm'; const v = $('#askDiff').value;

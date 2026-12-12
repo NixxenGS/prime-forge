@@ -83,7 +83,7 @@ function newSet(flavor) {
   const f = FLAVORS[flavor];
   return {
     id: uid('set_'), flavor, kind: f.kind, name: f.label, desc: '', prime: !!f.prime, traits: [],
-    statements: false, sfx: flavor === 'sigassets' || flavor === 'distinctions', specialties: false, freeSpec: '',
+    statements: false, sfx: flavor === 'sigassets' || flavor === 'distinctions' || flavor === 'powers', specialties: false, freeSpec: '',
     pyramid: false, split: false, create: clone(f.create)
   };
 }
@@ -97,7 +97,7 @@ function newSetting(name = 'Untitled setting') {
     stress: { tracks: [], shakenSet: '' },
     life: { a: '', best: [], flat: 0 },
     creation: { methods: { scratch: true, archetypes: false, pathways: false }, pool: 5, poolName: 'Creation points', sfxUnlocks: 2, stages: [] },
-    lib: { powersets: [], abilities: [], talents: [], archetypes: [], sfx: [] },
+    lib: { powersets: [], abilities: [], gear: [], talents: [], archetypes: [], sfx: [] },
     vehicle: { traits: [], die: 8 },
     growth: { training: clone(TRAINING_DEFAULT), unlocks: clone(UNLOCK_DEFAULT) },
     notes: ''
@@ -108,6 +108,8 @@ function newSetting(name = 'Untitled setting') {
 function normalizeSetting(s) {
   if (!isObj(s)) return s;
   s.name = asStr(s.name) || 'Untitled setting'; s.tagline = asStr(s.tagline); s.pitch = asStr(s.pitch); s.notes = asStr(s.notes);
+  if (s.lock && !isObj(s.lock)) s.lock = { hash: '', at: '' };
+  if (isObj(s.lock) && typeof s.lock.hash !== 'string') s.lock.hash = 's256:damaged:';   // fail closed, never confirm-unlock
   const d = newSetting();
   ['terms', 'dist', 'spec', 'stress', 'life', 'creation', 'lib', 'vehicle', 'growth'].forEach(k => {
     if (!s[k] || typeof s[k] !== 'object') s[k] = d[k];
@@ -118,7 +120,8 @@ function normalizeSetting(s) {
   s.dist.library = asArr(s.dist.library); s.spec.master = Array.isArray(s.spec.master) ? s.spec.master.filter(x => typeof x === 'string') : [];
   s.stress.tracks = asArr(s.stress.tracks); s.life.best = Array.isArray(s.life.best) ? s.life.best.filter(x => typeof x === 'string') : [];
   s.creation.stages = asArr(s.creation.stages);
-  ['powersets', 'abilities', 'talents', 'archetypes', 'sfx'].forEach(k => { s.lib[k] = asArr(s.lib[k]); });
+  ['powersets', 'abilities', 'gear', 'talents', 'archetypes', 'sfx'].forEach(k => { s.lib[k] = asArr(s.lib[k]); });
+  s.lib.abilities.concat(s.lib.gear).forEach(a => { a.sfx = asArr(a.sfx); a.limits = asArr(a.limits); });
   s.lib.powersets.forEach(ps => { ps.powers = asArr(ps.powers); ps.sfx = asArr(ps.sfx); ps.limits = asArr(ps.limits); });
   s.vehicle.traits = asArr(s.vehicle.traits);
   if (!isObj(s.growth.training)) s.growth.training = clone(TRAINING_DEFAULT);
@@ -181,7 +184,7 @@ function newEntry(set) {
     case 'open': return Object.assign(base, { die: cr.mode === 'peaks' ? (cr.fill || 6) : (cr.startDie || 6), statement: '', sfx: [] });
     case 'resources': return Object.assign(base, { type: 'prop', tags: ['', ''], die: 6, count: 2, spent: 0 });
     case 'powersets': return Object.assign(base, { origin: '', powers: [{ id: uid('p_'), name: '', die: 8 }], sfx: [], limits: [], shutdown: false });
-    case 'abilities': return Object.assign(base, { die: 8, effect: 'Enhancement', descriptor: '', sfx: [] });
+    case 'abilities': return Object.assign(base, { die: 8, effect: 'Enhancement', descriptor: '', sfx: [], limits: set.flavor === 'gear' ? [{ id: uid('x_'), name: 'Gear', text: 'Earn a PP when this gear is lost, broken or stolen; no die or SFX until you recover or repair it.' }] : [], shutdown: false });
     case 'talents': return Object.assign(base, { activation: '', effect: '' });
   }
   return base;
@@ -259,16 +262,16 @@ function lifeMax(S, c) {
 /* ---------- import / export ---------- */
 function envelope(type, data) { return JSON.stringify({ app: 'primeforge', type, version: 1, exported: now(), data }, null, 1); }
 function exportBackup() { download('primeforge-backup-' + new Date().toISOString().slice(0, 10) + '.json', envelope('backup', { settings: DB.settings, chars: DB.chars, gm: DB.gm })); toast('Backup exported'); }
-function exportSetting(S, asPack, pass) {
+async function exportSetting(S, asPack, pass) {
   const s = clone(S);
   delete s.table;
-  if (asPack) s.lock = { hash: pass ? hashStr('pf:' + pass) : '', at: now() };
+  if (asPack) { try { s.lock = { hash: await makeLockHash(pass || ''), at: now() }; } catch (e) { return toast('This browser context can\'t hash a passphrase securely (needs https or localhost). Export without one, or from the live site.', 'bad'); } }
   download(slug(S.name) + (asPack ? '-player-pack' : '-setting') + '.json', envelope(asPack ? 'pack' : 'setting', { setting: s }));
   toast(asPack ? 'Player pack exported' : 'Setting exported');
 }
 function exportChar(c) {
   const S = DB.settings[c.settingId];
-  const cc = clone(c); delete cc.table; delete cc.owner; delete cc.ownerName; delete cc.hidden;
+  const cc = clone(c); delete cc.table; delete cc.owner; delete cc.ownerName; delete cc.hidden; delete cc.docId;
   const ss = S ? clone(S) : null; if (ss) delete ss.table;
   download(slug(c.name || 'character') + '.json', envelope('character', { character: cc, setting: ss }));
   toast('Character exported');

@@ -74,7 +74,7 @@ async def main():
             await until(gm, "Object.keys(DB.net.tables).length === 1 && Object.values(DB.net.tables).some(t => t.code)", 'campaign online with a code')
             tid = await gm.evaluate("Object.keys(DB.net.tables)[0]")
             code = await gm.evaluate(f"DB.net.tables['{tid}'].code")
-            assert re.fullmatch(r'[A-Z2-9]{6}', code), code
+            assert re.fullmatch(r'[A-Z2-9]{8}', code), code
             await until(gm, "document.querySelector('.codebig') && document.querySelector('.codebig').textContent.includes('-')", 'code shown')
             await until(gm, "Object.values(DB.chars).some(c => c.name === 'Old Iroh' && c.table)", 'GM char brought')
             await gm.screenshot(path=str(OUT / '02-gm-campaign.png'), full_page=True)
@@ -114,7 +114,7 @@ async def main():
             await until(p2, "!!document.querySelector('[data-act=netGoogle]')", 'p2 auth panel')
             await p2.click('[data-act="netGoogle"]')
             await until(p2, "!!NET.user && !!document.querySelector('.codein')", 'p2 dashboard')
-            await p2.fill('.codein', code[:3].lower() + '-' + code[3:].lower())
+            await p2.fill('.codein', code[:4].lower() + '-' + code[4:].lower())
             await p2.click('[data-act="netCodeGo"]')
             await until(p2, "!!document.querySelector('#netJoinName')", 'p2 join card')
             assert await p2.input_value('#netJoinName') == 'Lee'

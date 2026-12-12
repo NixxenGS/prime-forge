@@ -7,6 +7,13 @@ service cloud.firestore {
     // Everyone signs in with Google or email + password; old guest (anonymous) sessions get nothing.
     function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function str(v, max) { return v is string && v.size() <= max; }
+    // Write times come from the server clock (serverTimestamp), so a future-dated client clock
+    // can't win last-write-wins forever. Plain numbers are still accepted inside a sane window
+    // so older cached app builds keep working.
+    function atOk(v) {
+      return (v is timestamp && v == request.time)
+        || (v is number && v <= request.time.toMillis() + 300000 && v >= request.time.toMillis() - 604800000);
+    }
 
     // Each account's name and list of campaigns, so they follow the person to any device.
     match /users/{userId} {
@@ -22,11 +29,18 @@ service cloud.firestore {
     // The code itself is never stored on the table document, so kicked players can't read the current one.
     match /codes/{code} {
       allow get: if signedIn();
-      allow list, update: if false;
+      allow list: if false;
+      // The code doc doubles as the pre-join "peek": campaign + GM name and whether joining is open.
+      // Nothing sensitive lives here; the table doc and setting are members-only.
       allow create: if signedIn() && request.resource.data.gm == request.auth.uid
-                    && request.resource.data.keys().hasOnly(['table', 'gm', 'name', 'at'])
+                    && request.resource.data.keys().hasOnly(['table', 'gm', 'name', 'gmName', 'open', 'at'])
                     && str(request.resource.data.table, 64) && str(request.resource.data.name, 80)
+                    && str(request.resource.data.get('gmName', ''), 40)
                     && get(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.gm == request.auth.uid;
+      allow update: if signedIn() && resource.data.gm == request.auth.uid
+                    && request.resource.data.gm == resource.data.gm && request.resource.data.table == resource.data.table
+                    && request.resource.data.keys().hasOnly(['table', 'gm', 'name', 'gmName', 'open', 'at'])
+                    && str(request.resource.data.get('name', ''), 80) && str(request.resource.data.get('gmName', ''), 40);
       allow delete: if signedIn() && (resource == null || resource.data.gm == request.auth.uid);
     }
 
@@ -39,17 +53,33 @@ service cloud.firestore {
           && (exists(/databases/$(database)/documents/tables/$(tableId)/members/$(request.auth.uid)) || isGM());
       }
       function tableShape(d) {
-        return d.keys().hasOnly(['gm', 'gmName', 'name', 'open', 'closed', 'settingJson', 'settingUpdated', 'created', 'at'])
+        // Meta only. The setting itself lives in private/setting (members-only), so a kicked
+        // player who knows the table id reads nothing. Legacy settingJson is refused here,
+        // which is what forces old tables to migrate when the GM next opens the app.
+        return d.keys().hasOnly(['gm', 'gmName', 'name', 'open', 'closed', 'created', 'at', 'v'])
           && str(d.get('name', ''), 80) && str(d.get('gmName', ''), 40)
-          && str(d.get('settingJson', ''), 950000) && str(d.get('settingUpdated', ''), 64);
+          && d.get('open', true) is bool && d.get('closed', false) is bool
+          && atOk(d.get('at', 0));
       }
 
-      allow get: if signedIn();
+      allow get: if signedIn() && (resource == null || isMember());
       allow list: if false;
       allow create: if signedIn() && request.resource.data.gm == request.auth.uid && tableShape(request.resource.data);
       allow update: if signedIn() && resource.data.gm == request.auth.uid && request.resource.data.gm == resource.data.gm
                     && tableShape(request.resource.data);
       allow delete: if signedIn() && (resource == null || resource.data.gm == request.auth.uid);
+
+      // The setting itself. Members read it; only the GM writes it.
+      match /private/{docId} {
+        allow read: if isMember();
+        allow create, update: if isGM()
+          && request.resource.data.keys().hasOnly(['json', 'updated', 'by', 'at'])
+          && str(request.resource.data.get('json', ''), 950000)
+          && str(request.resource.data.get('updated', ''), 64)
+          && request.resource.data.get('by', request.auth.uid) == request.auth.uid
+          && atOk(request.resource.data.get('at', 0));
+        allow delete: if isGM() || (signedIn() && resource == null);
+      }
 
       // People in the campaign. Anyone with the room code can join while the GM leaves joining open.
       // Role is derived from who owns the table; it can't be spoofed.
@@ -72,6 +102,7 @@ service cloud.firestore {
           return d.keys().hasOnly(['owner', 'ownerName', 'name', 'hidden', 'json', 'updated', 'by', 'at'])
             && str(d.get('owner', ''), 128) && str(d.get('ownerName', ''), 60) && str(d.get('name', ''), 80)
             && d.get('hidden', false) is bool && str(d.get('json', ''), 950000)
+            && str(d.get('updated', ''), 64) && atOk(d.get('at', 0))
             && d.get('by', request.auth.uid) == request.auth.uid;
         }
         allow read: if isGM() || (isMember() && (resource == null || resource.data.hidden == false));
@@ -125,9 +156,7 @@ service cloud.firestore {
                       && str(request.resource.data.get('who', ''), 80)
                       && str(request.resource.data.get('name', ''), 60)
                       && str(request.resource.data.text, 500)
-                      && request.resource.data.at is number
-                      && request.resource.data.at <= request.time.toMillis() + 300000
-                      && request.resource.data.at >= request.time.toMillis() - 604800000;
+                      && atOk(request.resource.data.get('at', 0));
         allow delete: if isGM() || (signedIn() && resource == null);
       }
     }

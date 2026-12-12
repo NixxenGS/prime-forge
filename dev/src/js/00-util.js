@@ -36,6 +36,30 @@ function setPath(obj, path, val) {
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+/* Player-pack passphrase: salted SHA-256 via WebCrypto, stored as s256:<saltHex>:<hashHex>.
+   Old packs carry a bare 32-bit hashStr value; those still verify (and unlocking removes the
+   lock entirely, so no weak hash survives). New exports always write the salted form.
+   Where WebCrypto is unavailable (non-secure context) export with a passphrase aborts with
+   a toast rather than silently writing the weak hash. The lock is UI-level only: pack JSON
+   is plaintext, so this protects the passphrase from recovery/reuse, not the setting. */
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function makeLockHash(pass) {
+  if (!pass) return '';
+  if (!crypto.subtle) throw new Error('no-subtle');   // never silently fall back to the weak hash
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
+  return 's256:' + salt + ':' + await sha256Hex('primeforge-pack:' + salt + ':' + pass);
+}
+async function verifyLockHash(pass, stored) {
+  if (!stored) return !pass;
+  if (stored.startsWith('s256:')) {
+    const [, salt, want] = stored.split(':');
+    try { return await sha256Hex('primeforge-pack:' + salt + ':' + pass) === want; } catch (e) { return false; }
+  }
+  return hashStr('pf:' + pass) === stored;   // legacy pack
+}
 function moveItem(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
 function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || 'untitled'; }
 

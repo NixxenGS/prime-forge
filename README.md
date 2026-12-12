@@ -9,7 +9,7 @@ Two web apps for **Cortex Prime** that share one campaign server:
 
 ## How a campaign works
 
-1. **GM:** in Prime Forge, open the **Online** tab and sign in with Google or an email and password. Pick a setting and press **Put it online**. You get a **room code**, for example `K7Q-M2X`.
+1. **GM:** in Prime Forge, open the **Online** tab and sign in with Google or an email and password. Pick a setting and press **Put it online**. You get a **room code**, for example `K7QM-2X9P` (older 6-character codes still work).
 2. **Players:** open the player app and sign in with Google or an email and password. On **Your campaigns**, type the room code and press **Join**. You can also send them the **join link**, which fills in the code.
 3. Players build their characters from the GM's setting. The rules are locked for them, and anything the GM changes reaches them live.
    - Characters save to the campaign as people type and stay with each player's account. Signing in on another phone or computer brings everything back.

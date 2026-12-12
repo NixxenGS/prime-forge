@@ -34,7 +34,7 @@ VIEWS.home = () => {
   const tabs = Object.entries(DB.net.tables).sort((a, b) => (b[1].joined || '').localeCompare(a[1].joined || ''));
   const cards = tabs.map(([tid, T]) => playCard(tid, T, me)).join('');
   const join = `<div class="panel"><div class="bar">Join a campaign</div><div class="in stack">
-      <label class="fld"><span>Room code from your GM</span><input class="codein" value="${esc(netCodeFmt(DB.net.codeDraft || ''))}" data-bind="N.codeDraft" placeholder="K7Q-M2X" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="fld"><span>Room code from your GM</span><input class="codein" value="${esc(netCodeFmt(DB.net.codeDraft || ''))}" data-bind="N.codeDraft" placeholder="K7QM-2X9P" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <div class="row"><button class="btn" data-act="netCodeGo">Find campaign</button></div></div></div>`;
   return `<div class="pagehead"><div><h1>Your campaigns</h1><p class="lede">Hello, ${esc(DB.net.name || 'adventurer')}. Pick a campaign to play, or join a new one with a room code.</p></div></div>
     <div class="netgrid"><div class="stack">${NET.joining ? netJoinCard() : ''}${cards || '<div class="card"><h3 style="margin-top:0">No campaigns yet</h3><p class="small muted" style="margin:0">Ask your GM for their room code and type it in to join.</p></div>'}</div>

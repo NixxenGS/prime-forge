@@ -49,11 +49,17 @@ const FLAVORS = {
   resources: { label: 'Resources', ref: 'p.56', kind: 'resources', prime: false,
     blurb: 'Extras, locations, orgs and props the character can draw on. Rated as several dice that get spent and recover later.',
     create: { mode: 'pool' } },
+  powers: { label: 'Powers', ref: 'p.51', kind: 'open', prime: false, guide: 'powers',
+    blurb: 'Plain rated powers, d6 to d12 with no default die if you lack one. Add one to a pool when it is key to the test; usually not a prime set.',
+    create: { mode: 'powersteps', freeSteps: 4, cap: 10, startDie: 6, count: 3 } },
   powersets: { label: 'Power Sets', ref: 'p.51–52', kind: 'powersets', prime: false, guide: 'powers',
-    blurb: 'Themed groups of powers with a shared origin, at least one SFX and at least one limit. Each set is its own trait set.',
+    blurb: 'Themed groups of powers with a shared origin, at least one SFX and at least one limit. Two sets each if superhumans are common, one if rare (p.72).',
     create: { mode: 'powers', sets: 1, sfxPerSet: 2, limitsPerSet: 1, cap: 10 } },
   abilities: { label: 'Abilities', ref: 'p.54', kind: 'abilities', prime: false, guide: 'powers',
     blurb: 'A single rated trait carrying its own list of SFX. One SFX is free; the rest unlock over time.',
+    create: { mode: 'count', count: 1, freeSfx: 1, cap: 10 } },
+  gear: { label: 'Gear (abilities as gear)', ref: 'p.213', kind: 'abilities', prime: false, guide: 'powers',
+    blurb: 'Equipment that works like an ability, except every piece carries Limit: Gear. Lost, broken or stolen means no die and no SFX until you get it back.',
     create: { mode: 'count', count: 1, freeSfx: 1, cap: 10 } },
   talents: { label: 'Talents', ref: 'p.66', kind: 'talents', prime: false,
     blurb: 'Unrated special tricks written as Activation and Effect. Good for telling apart characters with similar dice.',
@@ -65,7 +71,7 @@ const FLAVORS = {
     blurb: 'Your own trait set where each character writes their own entries.',
     create: { mode: 'count', count: 2, startDie: 6, cap: 12 } }
 };
-const FLAVOR_ORDER = ['attributes', 'affiliations', 'skills', 'roles', 'values', 'relationships', 'reputations', 'sigassets', 'specialties', 'resources', 'powersets', 'abilities', 'talents', 'customFixed', 'customOpen'];
+const FLAVOR_ORDER = ['attributes', 'affiliations', 'skills', 'roles', 'values', 'relationships', 'reputations', 'sigassets', 'specialties', 'resources', 'powers', 'powersets', 'abilities', 'gear', 'talents', 'customFixed', 'customOpen'];
 const ROLE_ARRAYS = { 3: [10, 8, 4], 4: [10, 8, 6, 4], 5: [10, 8, 6, 6, 4], 6: [10, 8, 6, 6, 6, 4] };
 const CREATE_MODES = {
   trade: 'Trade steps (raise one, lower another)',
@@ -75,6 +81,7 @@ const CREATE_MODES = {
   pool: 'Paid from the shared creation points',
   count: 'A set number of entries',
   powers: 'Power budget (d8 powers = sets + 1)',
+  powersteps: 'Power steps (free d8s, excess from creation points)',
   free: 'No budget'
 };
 
@@ -239,5 +246,6 @@ const TRAIT_MODS = {
   specialties: { name: 'Specialties', ref: 'p.59', sum: 'Narrow focuses inside a trait that add a bonus d6 when they apply.' },
   multiLevel: { name: 'Multi-level specialties', ref: 'p.59', sum: 'Specialties can be raised to d8, d10 or d12, or to several dice.' },
   split: { name: 'Skill and specialty split', ref: 'p.59', sum: 'Traits in this set can\'t go above d6 on their own. Anything higher is a specialty, which replaces the trait\'s die when it applies.' },
-  limits: { name: 'Limits', ref: 'p.63', sum: 'Weaknesses that earn a plot point, usually by shutting down a power or set until a stated recovery.' }
+  limits: { name: 'Limits', ref: 'p.63', sum: 'Weaknesses that earn a plot point, usually by shutting down a power or set until a stated recovery.' },
+  gear: { name: 'Limit: Gear', ref: 'p.213', sum: 'Gear works like an ability (effect tag, descriptor, its own SFX), but it can be lost, broken or stolen: without it you have no die and no SFX, and in the wrong hands it can be turned against you. Optional mods: ablative armor (armor die greater than the attack die ignores the effect die; equal or lower steps it down) and weapon ranges (add a difficulty die for a stretch of a shot, a bigger one if it is almost impossible).' }
 };

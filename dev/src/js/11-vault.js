@@ -81,8 +81,8 @@ A.unlockSetting = el => {
   const s = DB.settings[el.dataset.id] || curS(); closeModal();
   if (!s.lock) return;
   if (s.lock.hash) {
-    promptBox('Unlock player pack', 'Passphrase', '', p => {
-      if (hashStr('pf:' + p.trim()) === s.lock.hash) { s.lock = null; touch(s); render(); toast('Unlocked. You can edit this setting now.'); }
+    promptBox('Unlock player pack', 'Passphrase', '', async p => {
+      if (await verifyLockHash(p.trim(), s.lock.hash)) { s.lock = null; touch(s); render(); toast('Unlocked. You can edit this setting now.'); }
       else toast('That passphrase doesn\'t match.', 'bad');
     }, 'Unlock');
   } else confirmBox('This pack has no passphrase. Unlock it for editing? (Usually only the GM should.)', () => { s.lock = null; touch(s); render(); toast('Unlocked'); }, 'Unlock');

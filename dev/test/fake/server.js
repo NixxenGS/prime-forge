@@ -20,15 +20,16 @@ function isGM(uid, path) { const t = tableOf(path); return !!(signedIn(uid) && t
 function isMember(uid, path) { const s = segs(path); return signedIn(uid) && docs.has('tables/' + s[1]) && (docs.has(`tables/${s[1]}/members/${uid}`) || isGM(uid, path)); }
 const keysOnly = (o, ks) => o && typeof o === 'object' && Object.keys(o).every(k => ks.includes(k));
 const strMax = (v, n) => typeof v === 'string' && v.length <= n;
+const atOk = v => typeof v === 'number' && v <= Date.now() + 300000 && v >= Date.now() - 604800000;  // fake serverTimestamp() is Date.now()
 function allowRead(uid, path, data) {
   if (!signedIn(uid)) return false;
   const s = segs(path);
   if (s[0] === 'users') return s[1] === uid;
   if (s[0] === 'codes') return true;           // get only (list refused in query())
   if (s[0] !== 'tables') return false;
-  if (s.length === 2) return true;               // get only (list is refused in query())
+  if (s.length === 2) return !data || isMember(uid, path);   // meta is members-only; nonexistent reads as null (closed detection)
   const sub = s[2];
-  if (sub === 'members' || sub === 'rolls' || sub === 'checks') return isMember(uid, path);
+  if (sub === 'members' || sub === 'rolls' || sub === 'checks' || sub === 'private') return isMember(uid, path);
   if (sub === 'chars') return isGM(uid, path) || (isMember(uid, path) && (!data || data.hidden === false));
   return false;
 }
@@ -38,15 +39,19 @@ function allowWrite(uid, path, before, after) {
   if (s[0] === 'users') return s[1] === uid && !!after && keysOnly(after, ['name', 'tables'])
     && strMax(after.name || '', 40) && typeof (after.tables || {}) === 'object' && Object.keys(after.tables || {}).length <= 100;
   if (s[0] === 'codes') {
-    if (before && after) return false;
     if (!after) return !before || before.gm === uid;
+    if (before) return before.gm === uid && after.gm === before.gm && after.table === before.table
+      && keysOnly(after, ['table', 'gm', 'name', 'gmName', 'open', 'at'])
+      && strMax(after.name || '', 80) && strMax(after.gmName || '', 40);
     const t = docs.get('tables/' + after.table);
-    return after.gm === uid && !!t && t.gm === uid && keysOnly(after, ['table', 'gm', 'name', 'at'])
-      && strMax(after.table, 64) && strMax(after.name || '', 80);
+    return after.gm === uid && !!t && t.gm === uid && keysOnly(after, ['table', 'gm', 'name', 'gmName', 'open', 'at'])
+      && strMax(after.table, 64) && strMax(after.name || '', 80) && strMax(after.gmName || '', 40);
   }
   if (s[0] !== 'tables') return false;
-  const tableShape = d => keysOnly(d, ['gm', 'gmName', 'name', 'open', 'closed', 'settingJson', 'settingUpdated', 'created', 'at'])
-    && strMax(d.name || '', 80) && strMax(d.gmName || '', 40) && strMax(d.settingJson || '', 950000) && strMax(d.settingUpdated || '', 64);
+  const tableShape = d => keysOnly(d, ['gm', 'gmName', 'name', 'open', 'closed', 'created', 'at', 'v'])
+    && strMax(d.name || '', 80) && strMax(d.gmName || '', 40)
+    && typeof (d.open === undefined ? true : d.open) === 'boolean' && typeof (d.closed || false) === 'boolean'
+    && atOk(d.at || 0);
   if (s.length === 2) {
     if (!after) return !before || before.gm === uid;
     if (!before) return after.gm === uid && tableShape(after);
@@ -54,6 +59,12 @@ function allowWrite(uid, path, before, after) {
   }
   const sub = s[2], id = s[3];
   const gm = isGM(uid, path), mem = isMember(uid, path);
+  if (sub === 'private') {
+    if (!after) return gm || !before;
+    return gm && keysOnly(after, ['json', 'updated', 'by', 'at'])
+      && strMax(after.json || '', 950000) && strMax(after.updated || '', 64)
+      && (after.by == null || after.by === uid) && atOk(after.at || 0);
+  }
   if (sub === 'members') {
     if (!after) return !before || id === uid || gm;
     const t = tableOf(path);
@@ -67,6 +78,7 @@ function allowWrite(uid, path, before, after) {
     const shape = keysOnly(after, ['owner', 'ownerName', 'name', 'hidden', 'json', 'updated', 'by', 'at'])
       && strMax(after.owner || '', 128) && strMax(after.ownerName || '', 60) && strMax(after.name || '', 80)
       && typeof (after.hidden || false) === 'boolean' && strMax(after.json || '', 950000)
+      && strMax(after.updated || '', 64) && atOk(after.at || 0)
       && (after.by == null || after.by === uid);
     if (!shape) return false;
     if (!before) return mem && (gm || (after.owner === uid && after.hidden === false));
@@ -98,10 +110,9 @@ function allowWrite(uid, path, before, after) {
   if (sub === 'rolls') {
     if (!after) return gm || !before;
     if (before) return false;
-    const nowMs = Date.now();
     return mem && after.by === uid && keysOnly(after, ['by', 'who', 'name', 'text', 'at'])
       && strMax(after.who || '', 80) && strMax(after.name || '', 60) && strMax(after.text || '', 500)
-      && typeof after.at === 'number' && after.at <= nowMs + 300000 && after.at >= nowMs - 604800000;
+      && atOk(after.at || 0);
   }
   return false;
 }

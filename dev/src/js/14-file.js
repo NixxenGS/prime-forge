@@ -91,9 +91,10 @@ function fsetOpen(S, C, set, B) {
   const list = (C.entries[set.id] || []).filter(e => B || (e.name || '').trim());
   const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
       ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Challenge</button>` : ''}</div>
-    <div class="ladder">${ladder(e.die, B)}</div>
+    <div class="ladder">${ladder(e.die, B, set.flavor === 'powers' ? { min: 6 } : {})}</div>
     ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Resolve</button>` : ''}</div>` : ''}
-    ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
+    ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}
+    ${(e.limits || []).map(x => `<div class="fsfx"><span class="bl">${esc(T(S, 'limit'))}</span><span><b>${esc(x.name)}.</b> ${esc(x.text)}</span></div>`).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
   return fsec(set.name, inner);
 }
 function fsetRes(S, C, set, B) {
@@ -117,9 +118,10 @@ function fsetPS(S, C, set, B) {
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetAb(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
+  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox ${a.shutdown && !B ? 'ftrait shut' : ''}"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B || a.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span>${a.shutdown && !B ? `<span class="tag">${set.flavor === 'gear' ? 'lost / broken' : 'shut down'}</span><button class="linkbtn noprint" data-act="psRestore" data-id="${esc(a.id)}" data-set="${esc(set.id)}">Restore</button>` : ''}</div>
     ${B ? '<div class="small muted">Effect:</div>' : `<div class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div>`}${!B && a.desc ? `<div class="desc small">${esc(a.desc)}</div>` : ''}
-    ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('');
+    ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}
+    ${(a.limits || []).map(x => `<div class="fsfx"><span class="bl">${esc(T(S, 'limit'))}</span><span><b>${esc(x.name)}.</b> ${esc(x.text)}${!B && !a.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${esc(a.id)}" data-set="${esc(set.id)}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : ''}</span></div>`).join('')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetTal(S, C, set, B) {
@@ -219,7 +221,7 @@ A.poolTrait = el => {
     else if (st) { addOpp({ die: st, label: `${T(S, 'stress')} on ${t.name}` }); toast(`${t.name} carries ${dlabel(st)} ${T(S, 'stress').toLowerCase()}: added to the opposition.`); }
   }
 };
-A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
+A.poolSpec = el => { const S = curS(), C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; const set = byId(S.sets, s.setId); const key = set && set.split ? set.id : ''; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name, setKey: key }); };
 A.poolDist = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: +d.die || 8, label: d.name, setKey: ds.id }); };
 A.poolHinder = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: 4, label: d.name + ' (Hinder)', setKey: ds.id, hinder: true }); };
 A.poolEntry = el => {
@@ -228,7 +230,7 @@ A.poolEntry = el => {
   addPool({ die: +e.die, label: e.name, setKey: set.flavor === 'sigassets' ? '' : set.id });
 };
 A.poolPower = el => { const S = curS(), C = curC(); const ps = C.entries[el.dataset.set].find(x => x.id === el.dataset.ps); const pw = ps.powers.find(x => x.id === el.dataset.id); if (!+pw.die) return; addPool({ die: +pw.die, label: pw.name, setKey: ps.id }); };
-A.poolAbility = el => { const C = curC(); const a = C.entries[el.dataset.set].find(x => x.id === el.dataset.id); addPool({ die: +a.die, label: a.name, setKey: el.dataset.set }); };
+A.poolAbility = el => { const C = curC(); const a = (C.entries[el.dataset.set] || []).find(x => x.id === el.dataset.id); if (!a || a.shutdown) return toast('That gear is lost, broken or stolen right now.', 'bad'); addPool({ die: +a.die, label: a.name, setKey: el.dataset.set }); };
 A.poolVehicle = el => { const S = curS(), C = curC(); const v = C.vehicles.find(x => x.id === el.dataset.v); if (!v) return; const j = +el.dataset.j; addPool({ die: +((v.r || {})[j] || S.vehicle.die), label: (v.name || 'Vehicle') + ' ' + S.vehicle.traits[j].name, setKey: 'veh:' + v.id }); };
 A.poolRes = el => {
   const C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id);

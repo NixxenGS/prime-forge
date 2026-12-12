@@ -18,6 +18,15 @@ The free **Spark** plan is enough; no billing account is needed.
 
 Optional: **Authentication → Templates → Password reset** lets you change the wording of reset emails.
 
+## Optional: App Check (quota-abuse hardening)
+
+App Check makes Firebase refuse requests that don't come from the real app. It needs console setup **and** a small code change, in this order — do not turn on enforcement before the code change ships, or the live app will be locked out:
+
+1. In [Google reCAPTCHA](https://www.google.com/recaptcha/admin), create a **reCAPTCHA v3** key for the domain `nixxengs.github.io`. Note the site key.
+2. Firebase console → **App Check** → **Apps** → register the web app with the **reCAPTCHA v3** provider and paste the site key. Leave enforcement **off** (monitor mode) for now.
+3. Add the App Check SDK to the app and initialize it with that site key (ask ECHO to do this step; it is a code change in `dev/src` plus the vendored SDK), then deploy.
+4. Watch App Check metrics for a few days of real play. When legitimate traffic shows as verified, turn on enforcement for **Cloud Firestore** and **Authentication** under App Check → APIs.
+
 ## Free plan limits
 
 The Spark plan includes 50,000 document reads and 20,000 writes a day, plus 1 GiB of storage. A group of five playing for an evening uses a small fraction of that.

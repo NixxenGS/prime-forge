@@ -14,7 +14,7 @@ function netMyTurn(chk, tid) {
   const T = DB.net.tables[tid]; if (!T || T.gone) return false;
   return chk.turn === 'gm' ? T.role === 'gm' : chk.turn === 'player' && chk.target === netUid();
 }
-function netTurnKey(chk) { return chk.id + ':' + (chk.rounds || []).length; }
+function netTurnKey(chk, tid) { return (tid || '') + ':' + chk.id + ':' + (chk.rounds || []).length; }
 function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
@@ -23,6 +23,7 @@ function netOnChecks(tid, qs) {
     if (!CHECK_NAMES[x.type]) x.type = 'other';
     if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
     if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
+    x.charId = safeId(x.charId) ? x.charId : ''; x.created = Math.min(asNum(x.created, 0, 4102444800000, 0), Date.now()); x.at = Math.min(asNum(x.at, 0, 4102444800000, 0), Date.now());
     x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
     if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
     x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
@@ -30,7 +31,7 @@ function netOnChecks(tid, qs) {
   NET.checks[tid] = list;
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
-    const k = netTurnKey(chk);
+    const k = netTurnKey(chk, tid);
     if (NET.turnSeen[k]) return;
     NET.turnSeen[k] = Date.now();
     if (!first || (chk.rounds || []).length === 0) {
@@ -68,7 +69,7 @@ A.netGoAsk = () => {
   const w = netWaitingOnMe()[0]; if (!w) return;
   const T = DB.net.tables[w.tid];
   if (T.settingId && DB.settings[T.settingId]) DB.ui.settingId = T.settingId;
-  if (w.chk.charId && DB.chars[w.chk.charId] && netCanWrite(DB.chars[w.chk.charId])) POOL.charId = w.chk.charId;
+  const wc = w.chk.charId && Object.values(DB.chars).find(c => (c.docId || c.id) === w.chk.charId && c.table === w.tid); if (wc && netCanWrite(wc)) POOL.charId = wc.id;
   DB.ui.tab = 'dice'; window.scrollTo(0, 0); render();
 };
 /* the number the current roll has to beat, for auto-picking dice */
@@ -81,7 +82,13 @@ function netCheckTarget() {
 
 /* ---------- turning local rolls into rounds ---------- */
 function netFreshRoll(chk, tid) {
-  const since = (NET.turnSeen || {})[netTurnKey(chk)] || 0;
+  const seenAt = (NET.turnSeen || {})[netTurnKey(chk, tid)] || 0;
+  // Fresh = rolled after the turn actually started (check created / last round), but never
+  // more than 30s before this device observed the turn. Fixes the GM creator race (rolling
+  // opposition before the snapshot echo) without letting pre-ask rolls lock in.
+  const turnStart = ((chk.rounds || []).length ? chk.at : chk.created) || chk.at || chk.created || 0;
+  const since = seenAt ? Math.max(turnStart, seenAt - 30000) : (turnStart || Infinity);
+  if (!isFinite(since)) return null;
   const S = curS();
   const T = DB.net.tables[tid];
   const cands = [];
@@ -95,8 +102,9 @@ function netFreshRoll(chk, tid) {
   }
   const R = POOL.last, o = outcome(Object.assign({}, R, { target: null }), S || {});
   if (o.overKeep || o.overEff) return null;
-  if (T.role !== 'gm' && chk.charId && R.charId !== chk.charId) return null;
+  if (T.role !== 'gm' && chk.charId && ((DB.chars[R.charId] || {}).docId || R.charId) !== chk.charId) return null;
   const C = DB.chars[R.charId];
+  if (C && T.settingId && C.settingId !== T.settingId) return null;   // rolled in another campaign
   return { kind: 'pool', total: o.total, effect: o.effects[0] || 0, hitches: o.hitches, botch: o.botch, who: C ? C.name : '', dice: R.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })).concat((R.hero || []).map(h => ({ d: h.die, v: h.val, r: h.val > 1 ? 'total' : '' }))).concat((R.resRolls || []).map(x => ({ d: x.die, v: x.val, r: 'res' }))) };
 }
 function netResolve(chk, rounds) {
@@ -167,7 +175,7 @@ A.netGiveIn = el => {
   const T = DB.net.tables[tid], side = T.role === 'gm' ? 'gm' : 'player';
   confirmBox(side === 'gm' ? 'Give in? The player wins the contest and describes how.' : `Give in? You lose on your own terms, take no complication, and ${chk.charName || 'your character'} earns 1 plot point.`, async () => {
     if (await netAppend(tid, chk, { side, who: side === 'gm' ? 'Opposition' : (chk.charName || DB.net.name), giveIn: true, total: 0, effect: 0, dice: [], hitches: 0, botch: false, at: Date.now() })) {
-      const C = DB.chars[chk.charId];
+      const C = Object.values(DB.chars).find(c => (c.docId || c.id) === chk.charId && c.table === tid);
       if (side === 'player' && C && netCanWrite(C)) { C.pp = Math.min(99, (+C.pp || 0) + 1); touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
       render();
     }
@@ -213,8 +221,11 @@ A.netAsk = el => {
   $('#askWho').onchange = () => { $('#askChar').innerHTML = charOpts($('#askWho').value); };
   $$('#askType button').forEach(b => b.onclick = () => { type = b.dataset.v; $$('#askType button').forEach(x => x.setAttribute('aria-pressed', x === b)); opts(); });
   $('#askGo').onclick = async () => {
+    if (Date.now() - (NET.lastAskAt || 0) < 250) return toast('One ask at a time — give that last one a second.', 'bad');
+    if (netChecks(tid).filter(c => c.status === 'open').length >= 20) return toast('Twenty rolls are already waiting. Clear some finished ones first.', 'bad');
+    NET.lastAskAt = Date.now();
     const who = members.find(m => m.uid === $('#askWho').value); const C = DB.chars[$('#askChar').value];
-    const chk = { type, label: $('#askLabel').value.trim().slice(0, 120), target: who.uid, targetName: who.name || '', charId: C ? C.id : '', charName: C ? (C.name || '') : '',
+    const chk = { type, label: $('#askLabel').value.trim().slice(0, 120), target: who.uid, targetName: who.name || '', charId: C ? (C.docId || C.id) : '', charName: C ? (C.name || '') : '',
       gm: netUid(), rounds: {}, n: 0, status: 'open', created: Date.now(), at: Date.now() };
     if (type === 'test') {
       chk.first = 'gm'; const v = $('#askDiff').value;

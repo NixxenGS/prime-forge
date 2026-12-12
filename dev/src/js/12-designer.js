@@ -1,7 +1,7 @@
 /* ============ Setting Designer ============ */
 const OPEN = {};   // transient expanders
 function dsecs(S) {
-  const has = k => S.sets.some(x => x.kind === k);
+  const has = k => S.sets.some(x => x.kind === k); const hasF = f => S.sets.some(x => x.flavor === f);
   const L = [
     { grp: 'Setting' },
     { id: 'identity', label: 'Identity' },
@@ -9,7 +9,8 @@ function dsecs(S) {
     { id: 'distinctions', label: T(S, 'distinctions'), cnt: S.dist.library.length || '' },
     { grp: 'Libraries' },
     has('powersets') && { id: 'lib_powersets', label: 'Power sets', cnt: S.lib.powersets.length || '' },
-    has('abilities') && { id: 'lib_abilities', label: 'Abilities', cnt: S.lib.abilities.length || '' },
+    hasF('abilities') && { id: 'lib_abilities', label: 'Abilities', cnt: S.lib.abilities.length || '' },
+    hasF('gear') && { id: 'lib_gear', label: 'Gear', cnt: S.lib.gear.length || '' },
     has('talents') && { id: 'lib_talents', label: 'Talents', cnt: S.lib.talents.length || '' },
     S.creation.methods.archetypes && { id: 'lib_archetypes', label: 'Archetypes', cnt: S.lib.archetypes.length || '' },
     { id: 'lib_sfx', label: T(S, 'sfx') + ' library', cnt: S.lib.sfx.length || '' },
@@ -69,7 +70,7 @@ function distBlockMini(S, set, i) {
 function moveBtns(path, i) { return RO ? '' : `<span class="row" style="gap:0"><button class="icon-btn sm" data-act="moveItem" data-path="${path}" data-i="${i}" data-dir="-1" aria-label="Move up">↑</button><button class="icon-btn sm" data-act="moveItem" data-path="${path}" data-i="${i}" data-dir="1" aria-label="Move down">↓</button></span>`; }
 function setBlock(S, set, i) {
   const p = `S.sets.${i}`; const F = FLAVORS[set.flavor] || {};
-  const modes = set.kind === 'fixed' ? ['trade', 'points', 'array', 'peaks', 'free'] : set.kind === 'open' ? ['peaks', 'pool', 'count', 'free'] : set.kind === 'powersets' ? ['powers', 'free'] : set.kind === 'resources' ? ['pool', 'free'] : ['count', 'free'];
+  const modes = set.kind === 'fixed' ? ['trade', 'points', 'array', 'peaks', 'free'] : set.kind === 'open' ? (set.flavor === 'powers' ? ['powersteps', 'pool', 'count', 'free'] : ['peaks', 'pool', 'count', 'free']) : set.kind === 'powersets' ? ['powers', 'free'] : set.kind === 'resources' ? ['pool', 'free'] : ['count', 'free'];
   let traits = '';
   if (set.kind === 'fixed') {
     traits = `<div class="lbl" style="margin:12px 0 4px">Traits (${set.traits.length})</div>
@@ -81,7 +82,7 @@ function setBlock(S, set, i) {
       <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addTrait" data-i="${i}">Add trait</button><button class="btn quiet small" data-act="bulkTraits" data-i="${i}">Paste a list</button>
       ${set.flavor === 'roles' && (set.traits.length < 3 || set.traits.length > 6) ? '<span class="small" style="color:var(--warn)">Roles work best with 3 to 6 entries.</span>' : ''}</div>`;
   } else if (set.kind === 'open') traits = `<p class="small muted" style="margin:10px 0 0">Players write their own entries for this set.</p>`;
-  else if (set.kind === 'powersets' || set.kind === 'abilities' || set.kind === 'talents') traits = `<p class="small muted" style="margin:10px 0 0">Players pick from your <button class="linkbtn" data-act="dsec" data-id="lib_${set.kind}">${esc(set.kind === 'powersets' ? 'power set' : set.kind === 'abilities' ? 'ability' : 'talent')} library</button> or write their own.</p>`;
+  else if (set.kind === 'powersets' || set.kind === 'abilities' || set.kind === 'talents') { const libId = set.flavor === 'gear' ? 'lib_gear' : 'lib_' + set.kind; const libName = set.kind === 'powersets' ? 'power set' : set.flavor === 'gear' ? 'gear' : set.kind === 'abilities' ? 'ability' : 'talent'; traits = `<p class="small muted" style="margin:10px 0 0">Players pick from your <button class="linkbtn" data-act="dsec" data-id="${libId}">${esc(libName)} library</button> or write their own.</p>`; }
   else if (set.kind === 'resources') traits = `<p class="small muted" style="margin:10px 0 0">Each resource is an extra, location, organization or prop with two tags and a few dice that get spent.</p>`;
 
   const opts = [];
@@ -128,7 +129,8 @@ function createFields(S, set, p) {
     case 'peaks': return `<div class="g3"><label class="fld"><span>High dice</span><input value="${esc((c.peaks || []).join(', '))}" ${bindAttr(`${P}.peaks`)} data-type="csvnum"></label>${ds('fill', 'Everything else')}${ds('cap', 'Highest at creation')}</div>`;
     case 'pool': return `<div class="g3">${set.kind === 'resources' ? '' : ds('startDie', 'Starts at')}${set.kind === 'resources' ? '' : num('entryCost', 'Cost per entry')}${set.kind === 'resources' ? '' : ds('cap', 'Highest at creation')}</div><p class="small muted">${set.kind === 'resources' ? '1 point buys a 2d6 resource; more points add a die or step them up.' : 'Each step above the start die costs another point.'} Paid from ${esc(S.creation.poolName.toLowerCase())} (${S.creation.pool}).</p>`;
     case 'count': return `<div class="g3">${num('count', 'Entries per character')}${set.kind === 'talents' ? '' : ds('startDie', 'Typical die')}${set.kind === 'abilities' ? num('freeSfx', 'Free SFX each') : ''}${set.kind === 'talents' ? '' : ds('cap', 'Highest at creation')}</div>`;
-    case 'powers': return `<div class="g4">${num('sets', 'Power sets each')}${num('sfxPerSet', 'SFX per set')}${num('limitsPerSet', 'Limits per set')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Characters get d8 powers equal to their number of sets plus one; more steps come from ${esc(S.creation.poolName.toLowerCase())}.</p>`;
+    case 'powers': return `<div class="g4">${num('sets', 'Power sets each')}${num('sfxPerSet', 'SFX per set')}${num('limitsPerSet', 'Limits per set')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Characters get d8 powers equal to their number of sets plus one; more steps come from ${esc(S.creation.poolName.toLowerCase())}. Handbook guidance (p.72): 2 sets each if superhumans are common, 1 if rare (or a set or +5 points elsewhere). Dropping a set keeps its free powers and can add an SFX to another set.</p>`;
+    case 'powersteps': return `<div class="g3">${num('freeSteps', 'Free power steps (d8 = 2)')}${ds('cap', 'Highest power', 6)}</div><p class="small muted">Plain powers (p.51): rated d6–d12, no default die. 4 free steps = two d8s, like one power set (p.72); raise it for a higher-powered game. Extra steps come from ${esc(S.creation.poolName.toLowerCase())}; stepping a power below d6 removes it.</p>`;
   }
   return '<p class="small muted">Characters assign dice freely.</p>';
 }
@@ -265,6 +267,19 @@ DSEC.lib_abilities = S => {
     ${items || '<div class="empty"><p>No abilities yet.</p></div>'}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="pushItem" data-path="S.lib.abilities" data-item='${esc(JSON.stringify({ name: '', die: 8, effect: 'Enhancement', descriptor: '', desc: '', sfx: [] }))}'>Add ability</button></div></section>`;
 };
+DSEC.lib_gear = S => {
+  const items = S.lib.gear.map((a, k) => {
+    const p = `S.lib.gear.${k}`; a.limits = a.limits || [];
+    return `<div class="libitem"><div class="row"><input class="grow" style="font-family:var(--f-display);font-weight:700;text-transform:uppercase" value="${esc(a.name)}" placeholder="Gear name" ${bindAttr(p + '.name')}>${diePick(p + '.die', a.die, { min: 6 })}${moveBtns('S.lib.gear', k)}<button class="icon-btn" data-act="delItem" data-path="S.lib.gear" data-i="${k}" aria-label="Remove">✕</button></div>
+      <div class="g2" style="margin-top:6px"><label class="fld"><span>Effect tag</span>${sel(p + '.effect', a.effect, POWER_EFFECTS, { re: false })}</label><label class="fld"><span>Descriptor</span>${inp(p + '.descriptor', a.descriptor, { ph: 'e.g. Tricked-Out Compound Bow' })}</label></div>
+      <label class="fld" style="margin-top:6px"><span>Description</span>${area(p + '.desc', a.desc, { rows: 1 })}</label>
+      <div class="g2" style="margin-top:8px"><div><div class="lbl">${esc(T(S, 'sfx'))} (players unlock ${FLAVORS.gear.create.freeSfx} free)</div>${sfxEditor(p + '.sfx', a.sfx, S)}</div>
+      <div><div class="lbl">${esc(T(S, 'limit'))}s ${refTag('p.213')}</div>${sfxEditor(p + '.limits', a.limits, S)}</div></div></div>`;
+  }).join('');
+  return `<section class="sec">${libHead(S, 'Gear library', 'p.213', 'Abilities as gear: each piece is a rated trait with an effect tag, a descriptor and its own SFX, and every piece carries Limit: Gear. Lost, broken or stolen means no die and no SFX until it is recovered or repaired, and someone else can use it against its owner.')}
+    ${items || '<div class="empty"><p>No gear yet.</p></div>'}
+    <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="pushItem" data-path="S.lib.gear" data-item='${esc(JSON.stringify({ name: '', die: 8, effect: 'Enhancement', descriptor: '', desc: '', sfx: [], limits: [{ name: 'Gear', text: 'Earn a PP when this gear is lost, broken or stolen; no die or SFX until you recover or repair it.' }] }))}'>Add gear</button></div></section>`;
+};
 DSEC.lib_talents = S => {
   const items = S.lib.talents.map((t, k) => {
     const p = `S.lib.talents.${k}`;
@@ -376,7 +391,7 @@ DSEC.creation = S => {
   const m = S.creation.methods;
   const ptsSet = S.sets.find(x => x.kind === 'fixed' && x.create.mode === 'points');
   const trdSet = S.sets.find(x => x.kind === 'fixed' && x.create.mode === 'trade');
-  const payers = S.sets.filter(x => (x.kind === 'open' && x.create.mode === 'pool') || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
+  const payers = S.sets.filter(x => (x.kind === 'open' && (x.create.mode === 'pool' || x.create.mode === 'powersteps')) || x.kind === 'resources' || x.kind === 'powersets').map(x => x.name);
   if (S.sets.some(x => x.specialties)) payers.push('specialties');
   const rules = S.sets.map(set => `<tr><td class="k">${esc(set.name)}</td><td>${esc(ruleText(S, set))}</td></tr>`).join('');
   let stages = '';
@@ -416,7 +431,8 @@ function ruleText(S, set) {
     case 'array': return `Assign ${c.auto ? (ROLE_ARRAYS[set.traits.length] ? ROLE_ARRAYS[set.traits.length].map(dlabel).join(', ') : 'the handbook spread for 3–6 traits') : (c.array || []).map(dlabel).join(', ')}.`;
     case 'peaks': return `${(c.peaks || []).map(dlabel).join(', ')}, everything else ${dlabel(c.fill)}.`;
     case 'pool': return set.kind === 'resources' ? `1 point for a 2d6 resource with two tags; more points add or step up dice.` : `Each entry costs ${c.entryCost == null ? 1 : c.entryCost} point at ${dlabel(c.startDie)}, +1 per step (max ${dlabel(c.cap)}).`;
-    case 'count': return `${plural(+c.count, set.kind === 'talents' ? 'talent' : set.kind === 'abilities' ? 'ability' : 'entry', set.kind === 'abilities' ? 'abilities' : set.kind === 'talents' ? 'talents' : 'entries')}${set.kind === 'abilities' ? `, ${c.freeSfx} free SFX each` : ''}.`;
+    case 'count': return `${plural(+c.count, set.kind === 'talents' ? 'talent' : set.flavor === 'gear' ? 'piece of gear' : set.kind === 'abilities' ? 'ability' : 'entry', set.flavor === 'gear' ? 'pieces of gear' : set.kind === 'abilities' ? 'abilities' : set.kind === 'talents' ? 'talents' : 'entries')}${set.kind === 'abilities' ? `, ${c.freeSfx} free SFX each` : ''}${set.flavor === 'gear' ? ', each with Limit: Gear' : ''}.`;
+    case 'powersteps': return `Start with ${c.freeSteps} steps of powers (d6 = 1, d8 = 2, d10 = 3; e.g. two d8s); extra steps come from creation points (max ${dlabel(c.cap)}). Powers have no default die.`;
     case 'powers': return `${c.sets} power set(s), each with ${c.sfxPerSet} SFX and ${c.limitsPerSet} limit; d8 powers equal to sets + 1 (max ${dlabel(c.cap)}).`;
   }
   return 'Assigned freely.';
@@ -441,7 +457,9 @@ function designerWarnings(S) {
   const st = S.sets.filter(x => x.statements).length; if (st > 2) w.push(['traits', `Trait statements are on ${st} sets; the handbook suggests no more than two.`]);
   const sfxSets = S.sets.filter(x => (x.sfx && x.flavor !== 'sigassets' && x.kind !== 'distinctions') || x.kind === 'powersets' || x.kind === 'abilities').length + (S.dist.library.some(d => d.sfx && d.sfx.length) || S.creation.sfxUnlocks > 0 ? 1 : 0);
   if (sfxSets > 2) w.push(['traits', `${T(S, 'sfx')} appear on ${sfxSets} sets; the handbook suggests keeping them to two.`]);
-  if (S.sets.some(x => x.kind === 'powersets') && S.creation.sfxUnlocks > 0) w.push(['creation', `With power sets, the handbook suggests no ${T(S, 'sfx')} on ${T(S, 'distinctions').toLowerCase()} (set unlocks to 0).`]);
+  if (S.sets.some(x => x.kind === 'powersets' || x.flavor === 'powers') && S.creation.sfxUnlocks > 0) w.push(['creation', `With powers, the handbook suggests no ${T(S, 'sfx')} on ${T(S, 'distinctions').toLowerCase()} (set unlocks to 0).`]);
+  const powKinds = S.sets.filter(x => ['powers', 'powersets', 'abilities', 'gear'].includes(x.flavor)); if (powKinds.length > 1) w.push(['traits', `${powKinds.map(x => x.name).join(' + ')}: powers, power sets, abilities and gear are usually alternatives by origin (p.51), and their free budgets stack. Keep both only on purpose.`]);
+  S.sets.forEach(x => { if (x.split && !S.spec.multiLevel) w.push(['traits', `${x.name} uses the skill/specialty split but multi-level specialties are off; split specialties need d8+ ratings (p.59).`]); });
   if (S.mods.addAll && !S.mods.noEffect && !S.mods.rerollEffect) w.push(['mods_dice', 'Add all the dice leaves no effect die: also turn on No effect dice or Reroll for effect.']);
   if (S.dist.highlightSet && !byId(S.sets, S.dist.highlightSet)) w.push(['distinctions', 'The highlight set no longer exists.']);
   if (S.dist.libOnly && !S.dist.library.length) w.push(['distinctions', `Players must pick from the library, but it's empty.`]);

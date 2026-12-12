@@ -88,8 +88,14 @@ function budget(S, c) {
         list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6) - (hl[e.id] || 0)); });
         payPool(set.name, cost);
         g.rows.push({ label: 'Paid from ' + S.creation.poolName.toLowerCase(), have: cost, need: '', state: 'info', text: true });
+      } else if (cr.mode === 'powersteps') {
+        let value = 0;
+        list.forEach(e => { value += Math.max(0, idx(e.die) - 1 - (hl[e.id] || 0)); });
+        const free = +cr.freeSteps || 0;
+        g.rows.push(mkRow('Power steps (d8 = 2)', value, free, 'atmost', 'Free steps first (two d8s = 4); extra steps use creation points. Step a power down to step another up.'));
+        payPool('Extra power steps', Math.max(0, value - free));
       }
-      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
+      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); if (cr.mode === 'powersteps' && +e.die && +e.die < 6) g.warns.push(`${e.name}: powers can't go below d6; stepping below d6 removes the power.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
       if (set.statements) { const n = list.filter(e => (e.statement || '').trim()).length; if (list.length && n < list.length) g.rows.push(mkRow('Statements written', n, list.length)); }
     } else if (set.kind === 'resources') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
@@ -113,13 +119,13 @@ function budget(S, c) {
         if ((ps.limits || []).length < (+cr.limitsPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.limitsPerSet} limit${cr.limitsPerSet > 1 ? 's' : ''}.`);
         (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1 - (hl[p.id] || 0)); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
       });
-      const baseline = list.length ? (list.length + 1) * 2 : 0;
+      const baseline = list.length ? (Math.max(list.length, +cr.sets || 0) + 1) * 2 : 0;   // dropping a set keeps its free powers (p.72: +1 starting power)
       g.rows.push(mkRow('Power steps (d8 = 2)', value, baseline, 'atmost', 'Free: d8 powers equal to sets + 1. Extra steps use creation points.'));
       payPool('Extra power steps', Math.max(0, value - baseline));
     } else if (set.kind === 'abilities') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
-      g.rows.push(mkRow('Abilities', list.length, +cr.count || 0));
-      list.forEach(a => { const un = (a.sfx || []).filter(x => x.unlocked).length; if (un < (+cr.freeSfx || 0)) g.warns.push(`${a.name}: choose ${cr.freeSfx} free SFX.`); sfxUsed += Math.max(0, un - (+cr.freeSfx || 0)); if (+a.die > (+cr.cap || 12)) g.warns.push(`${a.name} is above the starting cap.`); });
+      g.rows.push(mkRow(set.flavor === 'gear' ? 'Gear' : 'Abilities', list.length, +cr.count || 0));
+      list.forEach(a => { const un = (a.sfx || []).filter(x => x.unlocked).length; if (un < (+cr.freeSfx || 0)) g.warns.push(`${a.name}: choose ${cr.freeSfx} free SFX.`); sfxUsed += Math.max(0, un - (+cr.freeSfx || 0)); if (+a.die > (+cr.cap || 12)) g.warns.push(`${a.name} is above the starting cap.`); if (set.flavor === 'gear') { if (!(a.limits || []).some(x => /gear/i.test(x.name || ''))) g.warns.push(`${a.name}: gear needs Limit: Gear (lost, broken or stolen).`); if (!(a.descriptor || '').trim()) g.warns.push(`${a.name}: give the gear a descriptor.`); } });
     } else if (set.kind === 'talents') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
       g.rows.push(mkRow('Talents', list.length, +cr.count || 0));
@@ -140,7 +146,7 @@ function budget(S, c) {
       let base = 1;
       if (S.spec.multiLevel) base += Math.max(0, idx(sp.die) - idx(6)) + Math.max(0, (+sp.count || 1) - 1);
       const set = byId(S.sets, sp.setId); const tr = set && byId(set.traits, sp.traitId);
-      if (set && tr && !set.split && +((c.ratings[set.id] || {})[tr.id] || 0) < 6) specGroup.warns.push(`${sp.name}: its ${tr.name} must be d6 or higher.`);
+      if (set && tr && !set.split && +((c.ratings[set.id] || {})[tr.id] || 0) < 6) specGroup.warns.push(`${sp.name}: its ${tr.name} must be d6 or higher.`); if (set && set.split && (+sp.die || 6) < 8) specGroup.warns.push(`${sp.name}: with the split, specialties are the d8+ ratings; this one is only ${dlabel(+sp.die || 6)}.`);
       if (sp.granted) return;
       if (freeLeft[k]) { freeLeft[k] = 0; base -= 1; }
       cost += base;

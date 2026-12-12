@@ -18,7 +18,7 @@ Both apps are the same source built twice with `const APP_MODE = 'gm' | 'play'`.
 ```
 cd dev
 python build.py        # writes dev/dist/prime-forge.html + play.html and refreshes ../index.html + ../play/index.html
-python test/t1.py      # ... t7.py; each should end with "no errors"
+python test/t1.py      # ... t8.py; each should end with "no errors"
 ```
 - `t1`–`t4` test the offline app.
 - `t5` runs the GM app and several player-app browsers over http against `test/fake/server.js`. It covers sign-up, Google, room codes, a second device, sign-out wipe and permissions. That fake mirrors Firebase Auth, Firestore and `firestore.rules`, so if you change the rules, change the fake to match.
@@ -28,16 +28,18 @@ python test/t1.py      # ... t7.py; each should end with "no errors"
 ## Online layer (`src/js/19-online.js`, player shell in `20-play.js`)
 - Accounts are Google or email and password only. Anonymous sessions are signed out, and the rules refuse them.
 - On sign-out or account switch, the player app wipes its local copy (`netWipeLocal`). Its storage key is `primeforge.play.v1`.
-- Room codes live at `codes/{CODE}` (6 chars from `CODE_AL`) → `{ table, gm }`. They are get-only, so codes can't be listed.
+- Room codes live at `codes/{CODE}` (new codes 8 chars from `CODE_AL`, shown `XXXX-XXXX`; legacy 6-char codes still join) → `{ table, gm, name, gmName, open, at }`. The code doc is the pre-join peek card, so it carries only name/GM/open. They are get-only, so codes can't be listed.
 - The GM app only watches campaigns where the user is GM. The player app watches only campaigns where they are a player.
 - A table is a normal setting plus characters in `DB`, marked with `S.table` / `c.table`, so every existing view keeps working.
 - `save()` calls `netAfterSave()`. `netScan` then pushes changed JSON for the setting (GM only) and for characters the current user can write.
-- Snapshots apply remote changes. Conflicts are last-write-wins by `updated`.
+- Snapshots apply remote changes. Writes carry a server timestamp (`at`); ordering is by server arrival, and rules refuse numeric `at` more than 5 minutes in the future, so a future-dated client clock can't win forever. A dirty unsent local edit is never overwritten by a snapshot; it goes out on the next scan.
 - Firestore docs:
-  - `tables/{tid}` holds `gm`, `name`, `open`, `closed` and `settingJson`.
-  - Its subcollections are `members/{uid}`, `chars/{cid}` (`owner`, `hidden`, `json`) and `rolls/{id}`.
+  - `tables/{tid}` is metadata only (`gm`, `gmName`, `name`, `open`, `closed`, `created`, `at`, `v:2`) and is readable by members only. Knowing a tid grants nothing.
+  - The setting JSON lives at `tables/{tid}/private/setting` (`json`, `updated`, `by`, `at`): members read, GM writes. Legacy tables with `settingJson` on the table doc are migrated by the GM client on load (copy to `private/setting`, delete the legacy fields). Cached old player builds keep their local setting copy after migration but stop receiving setting updates until refreshed; chars/rolls/checks keep syncing.
+  - Its other subcollections are `members/{uid}`, `chars/{cid}` (`owner`, `hidden`, `json`), `rolls/{id}` and `checks/{id}`.
   - `users/{uid}` holds `{ name, tables }`, which is how an account finds its campaigns on any device.
-- Tables can't be listed. Players reach a table through its room code.
+- Tables can't be listed. Players reach a table through its room code: join creates the member doc first (rules check `open`), then reads the members-only docs. Removed members lose read access to the table, setting, chars, rolls and checks.
+- Character/setting IDs are scoped per campaign in sync bookkeeping (`c:{tid}:{cid}`); if the same character id exists in two campaigns, the second copy is aliased locally (`c.docId` keeps the Firestore doc id) instead of overwriting the first.
 - Viewing another player's character renders read-only (`VIEW_RO` and `RO_OK` in `10-shell.js`).
 
 ## Dice room (`src/js/21-room.js`)
@@ -55,6 +57,7 @@ python test/t1.py      # ... t7.py; each should end with "no errors"
   - Contest: alternate rolls until a side fails to beat or gives in. A player who gives in gets +1 PP.
   - Other: no automatic winner.
 - `t7` covers the room end to end, with rigged `Math.random`.
+- `t8` covers plain Powers, gear, split-specialty pool cost, passphrase hashes, members-only table docs, legacy migration/code join and ex-member lockout.
 
 ## Decisions the user made (keep these)
 - No presets: settings are built from scratch and can be saved.
