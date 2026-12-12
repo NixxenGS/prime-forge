@@ -26,7 +26,7 @@ VIEWS.designer = () => {
   const S = curS(); if (!S) return VIEWS.vault();
   const secs = dsecs(S);
   if (!secs.some(x => x.id === DB.ui.dsec)) DB.ui.dsec = 'identity';
-  const nav = secs.map(x => x.grp ? `<div class="grp">${esc(x.grp)}</div>` : `<button data-act="dsec" data-id="${x.id}" aria-current="${DB.ui.dsec === x.id}"><span>${esc(x.label)}</span><span class="cnt">${x.cnt || ''}</span></button>`).join('');
+  const nav = secs.map(x => x.grp ? `<div class="grp">${esc(x.grp)}</div>` : `<button data-act="dsec" data-id="${esc(x.id)}" aria-current="${DB.ui.dsec === x.id}"><span>${esc(x.label)}</span><span class="cnt">${x.cnt || ''}</span></button>`).join('');
   const body = (DSEC[DB.ui.dsec] || DSEC.identity)(S);
   return `<div class="pagehead"><div class="row">${emblem(S, 54)}<div><h1>${esc(S.name || 'Untitled setting')}</h1><p class="lede" style="margin-top:2px">Setting designer</p></div></div>
     <div class="acts"><button class="btn ghost" data-act="go" data-tab="chars">Characters</button><button class="btn quiet" data-act="previewBlank">Blank character file</button></div></div>
@@ -76,7 +76,7 @@ function setBlock(S, set, i) {
       ${set.traits.map((t, j) => `<div class="traitrow"><span class="num">${j + 1}</span>
         <input value="${esc(t.name)}" placeholder="Trait name" ${bindAttr(`${p}.traits.${j}.name`)} data-re>
         <input class="tdesc" value="${esc(t.desc)}" placeholder="What it covers" ${bindAttr(`${p}.traits.${j}.desc`)}>
-        <span class="row" style="gap:0">${set.sfx ? `<button class="btn quiet small" data-act="openToggle" data-k="${t.id}">${T(S, 'sfx')} ${t.sfx.length || ''}</button>` : ''}${moveBtns(`${p}.traits`, j)}<button class="icon-btn sm" data-act="delItem" data-path="${p}.traits" data-i="${j}" aria-label="Remove trait">✕</button></span></div>
+        <span class="row" style="gap:0">${set.sfx ? `<button class="btn quiet small" data-act="openToggle" data-k="${esc(t.id)}">${T(S, 'sfx')} ${t.sfx.length || ''}</button>` : ''}${moveBtns(`${p}.traits`, j)}<button class="icon-btn sm" data-act="delItem" data-path="${p}.traits" data-i="${j}" aria-label="Remove trait">✕</button></span></div>
         ${set.sfx && OPEN[t.id] ? `<div style="margin:4px 0 10px 36px">${sfxEditor(`${p}.traits.${j}.sfx`, t.sfx, S)}</div>` : ''}`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addTrait" data-i="${i}">Add trait</button><button class="btn quiet small" data-act="bulkTraits" data-i="${i}">Paste a list</button>
       ${set.flavor === 'roles' && (set.traits.length < 3 || set.traits.length > 6) ? '<span class="small" style="color:var(--warn)">Roles work best with 3 to 6 entries.</span>' : ''}</div>`;
@@ -352,7 +352,7 @@ const MOD_EXTRA = {
       h += `<section class="sec"><h3>Life points formula</h3><p class="prose small">Add two traits that reflect hardiness, will or stamina. The handbook's example: a physical attribute plus the highest of three toughness skills.</p>
         <div class="g2"><label class="fld"><span>Base trait</span>${sel('S.life.a', S.life.a, [['', 'Choose']].concat(refs.map(r => [r.key, r.label])))}</label>
         <label class="fld"><span>Flat bonus</span>${inp('S.life.flat', S.life.flat, { type: 'number' })}</label></div>
-        <div class="lbl" style="margin-top:10px">Plus the highest of</div><div class="g3" style="margin-top:4px">${refs.map(r => `<label class="check"><input type="checkbox" class="bubble" ${S.life.best.includes(r.key) ? 'checked' : ''} data-act="lifeBest" data-key="${r.key}"${dis()}><span class="small">${esc(r.label)}</span></label>`).join('') || '<span class="small muted">Add fixed trait sets first.</span>'}</div></section>`;
+        <div class="lbl" style="margin-top:10px">Plus the highest of</div><div class="g3" style="margin-top:4px">${refs.map(r => `<label class="check"><input type="checkbox" class="bubble" ${S.life.best.includes(r.key) ? 'checked' : ''} data-act="lifeBest" data-key="${esc(r.key)}"${dis()}><span class="small">${esc(r.label)}</span></label>`).join('') || '<span class="small muted">Add fixed trait sets first.</span>'}</div></section>`;
     }
     return h;
   },
@@ -403,7 +403,7 @@ DSEC.creation = S => {
     <div class="g3"><label class="fld"><span>Name of the shared points</span>${inp('S.creation.poolName', S.creation.poolName, { re: true })}</label>
     <label class="fld"><span>Points per character</span>${inp('S.creation.pool', S.creation.pool, { type: 'number' })}</label>
     <label class="fld"><span>${esc(T(S, 'sfx'))} unlocked at creation</span>${inp('S.creation.sfxUnlocks', S.creation.sfxUnlocks, { type: 'number' })}<small>Beyond each ${esc(T(S, 'distinction').toLowerCase())}'s free Hinder.</small></label></div>
-    <p class="small muted">${esc(S.creation.poolName)} pay for: ${payers.length ? esc(payers.join(', ')) : 'nothing yet (add signature assets, specialties, resources or power sets)'}. The handbook gives 5 points for specialties and signature assets ${refTag('p.71')}.</p></section>
+    <p class="small muted">${esc(S.creation.poolName)} pay for: ${payers.length ? esc(payers.join(', ')) : 'nothing yet (add signature assets, specialties, resources or power sets)'}. The handbook gives 5 points for specialties and signature assets ${refTag('p.70')}.</p></section>
     <section class="sec"><h2>Per-set rules</h2><table class="tbl"><tr><th>Set</th><th>At creation</th></tr>${rules}</table>
     <p class="small muted" style="margin-top:6px">Change these on each set in <button class="linkbtn" data-act="dsec" data-id="traits">Trait sets</button>.</p></section>${stages}`;
 };
@@ -462,6 +462,6 @@ DSEC.review = S => {
     </section>
     <section class="sec"><h3>Try it</h3><div class="row"><button class="btn" data-act="go" data-tab="chars">Build a character</button><button class="btn ghost" data-act="previewBlank">Preview blank character file</button><button class="btn quiet" data-act="go" data-tab="rules">Read the rules summary</button></div></section>
     <section class="sec"><h3>Share</h3><p class="prose small">A <b>player pack</b> is a locked copy: players can read the setting guide and build characters, but can't change rules or see the GM table. They send their characters back as files you import.</p>
-    <div class="row"><button class="btn" data-act="expPack" data-id="${S.id}">Export player pack</button><button class="btn ghost" data-act="expSetting" data-id="${S.id}">Export editable setting</button></div></section>`;
+    <div class="row"><button class="btn" data-act="expPack" data-id="${esc(S.id)}">Export player pack</button><button class="btn ghost" data-act="expSetting" data-id="${esc(S.id)}">Export editable setting</button></div></section>`;
 };
 A.previewBlank = () => { DB.ui.tab = 'chars'; DB.ui.cview = 'blank'; window.scrollTo(0, 0); render(); };

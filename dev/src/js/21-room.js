@@ -19,7 +19,14 @@ function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
   const first = !NET.checks[tid];
-  const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x); return x; });
+  const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x).slice(0, 40).map(netCleanRound);
+    if (!CHECK_NAMES[x.type]) x.type = 'other';
+    if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
+    if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
+    x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
+    if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
+    x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
+    return x; });
   NET.checks[tid] = list;
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
@@ -34,6 +41,13 @@ function netOnChecks(tid, qs) {
   });
   renderBar();
   if (DB.ui.tab === 'dice' && curS() && curS().table === tid) netRender();
+}
+function netCleanRound(r) {
+  if (!isObj(r)) return { side: 'player', who: '', total: 0, effect: 0, dice: [], hitches: 0, botch: false };
+  return { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
+    effect: DICE.includes(+r.effect) ? +r.effect : 0, hitches: asNum(r.hitches, 0, 20, 0), botch: !!r.botch, giveIn: !!r.giveIn,
+    static: r.static == null ? undefined : asNum(r.static, 0, 99, 0),
+    dice: (Array.isArray(r.dice) ? r.dice : []).slice(0, 24).filter(isObj).map(d => ({ d: DICE.includes(+d.d) ? +d.d : 6, v: asNum(d.v, 1, 12, 1), r: ['total', 'effect', 'res', ''].includes(d.r) ? d.r : '' })) };
 }
 function netRoundsArr(x) {
   if (Array.isArray(x.rounds)) return x.rounds;
@@ -80,6 +94,8 @@ function netFreshRoll(chk, tid) {
     return { kind: 'opp', total: oppTotalNow(O), effect: O.static != null ? 0 : oppEffectNow(O), hitches: O.hitches || 0, botch: false, static: O.static, dice: O.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })) };
   }
   const R = POOL.last, o = outcome(Object.assign({}, R, { target: null }), S || {});
+  if (o.overKeep || o.overEff) return null;
+  if (T.role !== 'gm' && chk.charId && R.charId !== chk.charId) return null;
   const C = DB.chars[R.charId];
   return { kind: 'pool', total: o.total, effect: o.effects[0] || 0, hitches: o.hitches, botch: o.botch, who: C ? C.name : '', dice: R.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })).concat((R.hero || []).map(h => ({ d: h.die, v: h.val, r: h.val > 1 ? 'total' : '' }))).concat((R.resRolls || []).map(x => ({ d: x.die, v: x.val, r: 'res' }))) };
 }
@@ -102,7 +118,7 @@ function netResolve(chk, rounds) {
   if (!chk.both || n >= 2) {
     if (n < 2) return { turn: null, status: 'done', winner: null, margin: 0, heroic: 0 };
     const p = rounds.find(r => r.side === 'player'), g = rounds.find(r => r.side === 'gm');
-    return { turn: null, status: 'done', winner: p.total === g.total ? null : p.total > g.total ? 'player' : 'gm', margin: Math.abs(p.total - g.total), heroic: 0 };
+    return { turn: null, status: 'done', winner: null, margin: Math.abs(p.total - g.total), heroic: 0 };
   }
   return { turn: other(last.side), status: 'open' };
 }
@@ -143,7 +159,7 @@ A.netLockIn = async el => {
   const who = side === 'gm' ? 'Opposition' : (f.who || chk.charName || DB.net.name || 'Player');
   const round = { side, who, total: f.total, effect: f.effect, dice: f.dice, hitches: f.hitches, botch: !!f.botch, at: Date.now() };
   if (f.static != null) round.static = f.static;
-  if (await netAppend(tid, chk, round)) { if (f.kind === 'pool') POOL.last = null; else POOL.opRoll = null; render(); }
+  if (await netAppend(tid, chk, round)) { releasePPGain(); if (f.kind === 'pool') POOL.last = null; else POOL.opRoll = null; render(); }
 };
 A.netGiveIn = el => {
   const tid = el.dataset.tid, chk = netChecks(tid).find(c => c.id === el.dataset.id);
@@ -152,7 +168,7 @@ A.netGiveIn = el => {
   confirmBox(side === 'gm' ? 'Give in? The player wins the contest and describes how.' : `Give in? You lose on your own terms, take no complication, and ${chk.charName || 'your character'} earns 1 plot point.`, async () => {
     if (await netAppend(tid, chk, { side, who: side === 'gm' ? 'Opposition' : (chk.charName || DB.net.name), giveIn: true, total: 0, effect: 0, dice: [], hitches: 0, botch: false, at: Date.now() })) {
       const C = DB.chars[chk.charId];
-      if (side === 'player' && C && netCanWrite(C)) { C.pp = (+C.pp || 0) + 1; touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
+      if (side === 'player' && C && netCanWrite(C)) { C.pp = Math.min(99, (+C.pp || 0) + 1); touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
       render();
     }
   }, 'Give in');
@@ -171,11 +187,11 @@ A.netAsk = el => {
   if (!members.length) return toast('No players have joined yet.', 'bad');
   const pick = el.dataset.uid || members[0].uid;
   const charsFor = u => charsOf(S).filter(c => c.owner === u);
-  const charOpts = u => charsFor(u).map(c => `<option value="${c.id}">${esc(c.name || 'Unnamed')}</option>`).join('') + '<option value="">No particular character</option>';
+  const charOpts = u => charsFor(u).map(c => `<option value="${esc(c.id)}">${esc(c.name || 'Unnamed')}</option>`).join('') + '<option value="">No particular character</option>';
   const statics = DIFFICULTY.map(d => `<option value="s${d.stat}">${esc(d.name)}: ${d.stat}</option>`).join('');
   const dice = DIFFICULTY.map(d => `<option value="d${d.dice.join(',')}" ${d.dice[0] === 8 ? 'selected' : ''}>${esc(d.name)}: ${d.dice.map(x => 'd' + x).join(' ')}</option>`).join('');
   openModal('Ask for a roll', `<div class="stack">
-    <label class="fld"><span>Player</span><select id="askWho">${members.map(m => `<option value="${m.uid}" ${m.uid === pick ? 'selected' : ''}>${esc(m.name || 'Someone')}</option>`).join('')}</select></label>
+    <label class="fld"><span>Player</span><select id="askWho">${members.map(m => `<option value="${esc(m.uid)}" ${m.uid === pick ? 'selected' : ''}>${esc(m.name || 'Someone')}</option>`).join('')}</select></label>
     <label class="fld"><span>Character</span><select id="askChar">${charOpts(pick)}</select></label>
     <div class="fld"><span>Kind of roll</span><div class="seg" id="askType"><button data-v="test" aria-pressed="true">Test</button><button data-v="contest" aria-pressed="false">Contest</button><button data-v="other" aria-pressed="false">Other</button></div></div>
     <label class="fld"><span>What's it for?</span><input id="askLabel" placeholder="e.g. Climb the palace wall" maxlength="120"></label>
@@ -216,8 +232,8 @@ function netDie(r) { return dieSvg(r.d, r.r === 'res' ? 'free' : r.v === 1 ? 'hi
 function netRoundHtml(chk, r) {
   const name = r.side === 'gm' ? (r.static != null && !(r.dice || []).length ? 'Difficulty' : (r.who || 'Opposition')) : (r.who || chk.charName || chk.targetName || 'Player');
   if (r.giveIn) return `<div class="round"><span class="rname">${esc(name)}</span><span class="small"><b>Gave in.</b></span></div>`;
-  return `<div class="round ${r.side}"><span class="rname">${esc(name)}</span><span class="rdice">${(r.dice || []).map(netDie).join('')}${r.static != null ? `<span class="tag ink">target ${r.static}</span>` : ''}</span>
-    <span class="rtot">${r.total}</span>${r.effect ? `<span class="reff" title="Effect die">${dieSvg(r.effect, 'effect')}</span>` : ''}${r.hitches ? `<span class="small muted">${plural(r.hitches, r.side === 'gm' ? 'opportunity' : 'hitch', r.side === 'gm' ? 'opportunities' : 'hitches')}</span>` : ''}${r.botch ? '<span class="tag">botch</span>' : ''}</div>`;
+  return `<div class="round ${r.side}"><span class="rname">${esc(name)}</span><span class="rdice">${(r.dice || []).map(netDie).join('')}${r.static != null ? `<span class="tag ink">target ${esc(r.static)}</span>` : ''}</span>
+    <span class="rtot">${esc(r.total)}</span>${r.effect ? `<span class="reff" title="Effect die">${dieSvg(r.effect, 'effect')}</span>` : ''}${r.hitches ? `<span class="small muted">${plural(r.hitches, r.side === 'gm' ? 'opportunity' : 'hitch', r.side === 'gm' ? 'opportunities' : 'hitches')}</span>` : ''}${r.botch ? '<span class="tag">botch</span>' : ''}</div>`;
 }
 function netCheckVerdict(chk) {
   const pn = esc(chk.charName || chk.targetName || 'The player');
@@ -227,7 +243,7 @@ function netCheckVerdict(chk) {
   const winR = chk.winner ? [...rounds].reverse().find(r => r.side === chk.winner && !r.giveIn) : null;
   const eff = winR && winR.effect ? dieAt(idx(winR.effect) + (chk.heroic || 0)) : 0;
   const effTxt = eff ? (eff > 12 ? 'an effect beyond d12 (taken out)' : `a ${dlabel(eff)} effect`) : '';
-  if (chk.type === 'other' && !chk.winner) return `<p class="verdict" style="margin:8px 0 0">${rounds.length > 1 ? 'Tied' : 'Rolled'}</p>`;
+  if (chk.type === 'other' && !chk.winner) { const p = rounds.find(r => r.side === 'player'), g = rounds.find(r => r.side === 'gm'); return `<p class="verdict" style="margin:8px 0 0">${p && g ? (p.total === g.total ? 'Tied at ' + p.total : `${pn} ${p.total} · Opposition ${g.total}`) : 'Rolled'}</p>`; }
   const pw = chk.winner === 'player';
   const head = pw ? (chk.heroic ? 'Heroic success' : `${pn} wins`) : (chk.type === 'test' ? `${pn} fails` : 'Opposition wins');
   let more = '';
@@ -248,11 +264,11 @@ function netCheckCard(tid, chk) {
     const rolledBefore = rounds.some(r => r.side === (gm ? 'gm' : 'player') && !r.giveIn);
     const need = chk.type !== 'other' && rounds.length ? ` (beat ${rounds[rounds.length - 1].total})` : '';
     act = `<div class="row" style="margin-top:10px;gap:8px">
-      ${f ? `<button class="btn" data-act="netLockIn" data-tid="${tid}" data-id="${chk.id}">Lock in: ${f.total}${f.effect ? ' · ' + dlabel(f.effect) : ''}</button>` : `<span class="small">${gm ? (chk.type === 'test' ? 'Roll the difficulty in the Opposition panel' : 'Roll the opposition') : `Build ${pn}'s pool and roll`}${need}, then lock it in here.</span>`}
-      ${chk.type === 'contest' && rolledBefore ? `<button class="btn quiet small" data-act="netGiveIn" data-tid="${tid}" data-id="${chk.id}">Give in${gm ? '' : ' (+1 PP)'}</button>` : ''}</div>`;
+      ${f ? `<button class="btn" data-act="netLockIn" data-tid="${tid}" data-id="${esc(chk.id)}">Lock in: ${f.total}${f.effect ? ' · ' + dlabel(f.effect) : ''}</button>` : `<span class="small">${gm ? (chk.type === 'test' ? 'Roll the difficulty in the Opposition panel' : 'Roll the opposition') : `Build ${pn}'s pool and roll`}${need}, then lock it in here.</span>`}
+      ${chk.type === 'contest' && rolledBefore ? `<button class="btn quiet small" data-act="netGiveIn" data-tid="${tid}" data-id="${esc(chk.id)}">Give in${gm ? '' : ' (+1 PP)'}</button>` : ''}</div>`;
   }
-  const gmActs = gm ? `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-end">${chk.status === 'open' ? `<button class="linkbtn small" data-act="netCheckCancel" data-tid="${tid}" data-id="${chk.id}">Cancel</button>` : `<button class="linkbtn small" data-act="netCheckDel" data-tid="${tid}" data-id="${chk.id}">Remove</button>`}</div>` : '';
-  return `<div class="card checkcard ${chk.status} ${mine ? 'myturn' : ''}">
+  const gmActs = gm ? `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-end">${chk.status === 'open' ? `<button class="linkbtn small" data-act="netCheckCancel" data-tid="${tid}" data-id="${esc(chk.id)}">Cancel</button>` : `<button class="linkbtn small" data-act="netCheckDel" data-tid="${tid}" data-id="${esc(chk.id)}">Remove</button>`}</div>` : '';
+  return `<div class="card checkcard ${esc(chk.status)} ${mine ? 'myturn' : ''}">
     <div class="row" style="gap:8px"><span class="tag">${CHECK_NAMES[chk.type]}</span><b class="grow">${esc(chk.label || (chk.type === 'test' ? 'A test' : chk.type === 'contest' ? 'A contest' : 'A roll'))}</b>${status}</div>
     <p class="small muted" style="margin:4px 0 8px">${pn}${chk.charName && chk.targetName ? ` (${esc(chk.targetName)})` : ''}${chk.type === 'other' && !chk.both ? '' : ' vs the GM'}</p>
     <div class="rounds">${rounds.map(r => netRoundHtml(chk, r)).join('') || '<p class="small muted" style="margin:0">No rolls yet.</p>'}</div>
@@ -265,7 +281,7 @@ function netRoomPanel(S) {
   const players = (NET.members[tid] || []).filter(m => m.role !== 'gm');
   const ask = gm ? `<div class="row askrow" style="gap:6px;margin-bottom:12px"><span class="lbl">Ask for a roll</span>${players.map(m => {
     const cs = charsOf(S).filter(c => c.owner === m.uid).map(c => c.name || 'Unnamed').join(', ');
-    return `<button class="chip click" data-act="netAsk" data-uid="${m.uid}"><b>${esc(m.name || 'Someone')}</b>${cs ? `<span class="small muted">${esc(cs)}</span>` : ''}</button>`;
+    return `<button class="chip click" data-act="netAsk" data-uid="${esc(m.uid)}"><b>${esc(m.name || 'Someone')}</b>${cs ? `<span class="small muted">${esc(cs)}</span>` : ''}</button>`;
   }).join('') || '<span class="small muted">Players who join show up here.</span>'}</div>` : '';
   return `<div class="panel roompanel"><div class="bar">${gm ? 'Rolls you asked for' : 'Rolls the GM asked for'}</div><div class="in">
     ${ask}

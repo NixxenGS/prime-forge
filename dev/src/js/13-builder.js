@@ -3,7 +3,7 @@ function lockBanner(S) {
   const nb = typeof netLockBanner === 'function' ? netLockBanner(S) : '';
   if (nb || (typeof netT === 'function' && netT(S))) return nb;
   if (!isLocked(S)) return '';
-  return `<div class="lockbanner"><div><b>Player pack.</b> <span class="small">The rules are locked; you can build and play characters.</span></div><button class="btn quiet small" data-act="unlockSetting" data-id="${S.id}">Unlock (GM)</button></div>`;
+  return `<div class="lockbanner"><div><b>Player pack.</b> <span class="small">The rules are locked; you can build and play characters.</span></div><button class="btn quiet small" data-act="unlockSetting" data-id="${esc(S.id)}">Unlock (GM)</button></div>`;
 }
 VIEWS.chars = () => {
   const S = curS(); if (!S) return VIEWS.vault();
@@ -22,10 +22,10 @@ function charList(S) {
     ${S.creation.methods.pathways ? '<button class="btn quiet" data-act="go" data-tab="chars" data-cview="map">Pathways map</button>' : ''}<button class="btn quiet" data-act="previewBlank">Blank file</button></div></div>
     ${list.length ? `<div class="vault-grid">${list.map(c => {
       const b = budget(S, c);
-      return `<div class="card"><button class="ccard" style="border:0;padding:0;box-shadow:none" data-act="openChar" data-id="${c.id}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${esc(c.concept || (c.player ? 'Played by ' + c.player : ''))}</div></div></button>
+      return `<div class="card"><button class="ccard" style="border:0;padding:0;box-shadow:none" data-act="openChar" data-id="${esc(c.id)}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${esc(c.concept || (c.player ? 'Played by ' + c.player : ''))}</div></div></button>
         ${netCharTag(c) ? `<div class="row" style="margin-top:8px;gap:6px">${netCharTag(c)}</div>` : ''}
         <div class="row" style="margin-top:10px">${netReadOnly(c) ? '' : b.issues ? `<span class="tag">${plural(b.issues, 'thing')} to check</span>` : '<span class="tag ok">Within budget</span>'}<span class="grow"></span>
-        ${netReadOnly(c) ? '' : `<button class="btn quiet small" data-act="charGo" data-id="${c.id}" data-cview="build">Build</button>`}<button class="btn small" data-act="charGo" data-id="${c.id}" data-cview="file">File</button></div></div>`;
+        ${netReadOnly(c) ? '' : `<button class="btn quiet small" data-act="charGo" data-id="${esc(c.id)}" data-cview="build">Build</button>`}<button class="btn small" data-act="charGo" data-id="${esc(c.id)}" data-cview="file">File</button></div></div>`;
     }).join('')}</div>` : `<div class="empty"><h3>No characters yet</h3><p class="prose" style="margin:6px auto 14px">Make the first one. The builder tracks this setting's budgets as you go.</p><button class="btn" data-act="newChar">New character</button></div>`}`;
 }
 A.newChar = () => { const S = curS(); const c = newChar(S); netClaim(c, S); DB.chars[c.id] = c; DB.ui.charId = c.id; DB.ui.cview = 'build'; DB.ui.tab = 'chars'; save(); window.scrollTo(0, 0); render(); };
@@ -38,7 +38,7 @@ A.charMenu = () => {
     <div class="row"><button class="btn ghost" data-act="expChar">Export character</button><span class="small muted">Send it to your GM, or keep a copy.</span></div>
     <div class="row"><button class="btn ghost" data-act="dupChar">${ro ? 'Make my own copy' : 'Duplicate'}</button></div>
     ${NT && NT.role === 'gm' ? `<div class="row"><button class="btn ghost" data-act="netHandAsk">Hand to a player…</button><span class="small muted">${esc(C.ownerName ? 'Now: ' + C.ownerName : '')}</span></div>
-    <div class="row"><button class="btn ghost" data-act="netHide" data-id="${C.id}" data-v="${C.hidden ? 0 : 1}">${C.hidden ? 'Show to players' : 'Hide from players'}</button><span class="small muted">${C.hidden ? 'Only you can see it now.' : 'For NPCs and secrets.'}</span></div>` : ''}
+    <div class="row"><button class="btn ghost" data-act="netHide" data-id="${esc(C.id)}" data-v="${C.hidden ? 0 : 1}">${C.hidden ? 'Show to players' : 'Hide from players'}</button><span class="small muted">${C.hidden ? 'Only you can see it now.' : 'For NPCs and secrets.'}</span></div>` : ''}
     ${ro ? '' : `<div class="row"><button class="btn danger" data-act="delChar">Delete character</button>${NT ? '<span class="small muted">Also removes it from the table.</span>' : ''}</div>`}</div>`);
 };
 A.expChar = () => { closeModal(); exportChar(curC()); };
@@ -58,7 +58,7 @@ function builderView(S, C) {
     <div class="split-r"><div class="bmain">`;
   // who
   out += `<div class="bstage"><div class="sh"><h2>Who they are</h2></div>
-    <div class="row top" style="gap:18px"><button class="portrait-drop" data-act="portrait" aria-label="Upload portrait">${C.portrait ? `<img src="${C.portrait}" alt="Portrait">` : 'Add portrait'}</button>
+    <div class="row top" style="gap:18px"><button class="portrait-drop" data-act="portrait" aria-label="Upload portrait">${C.portrait ? `<img src="${esc(C.portrait)}" alt="Portrait">` : 'Add portrait'}</button>
     <div class="grow stack"><div class="g2"><label class="fld"><span>Name</span>${inp('C.name', C.name, { re: true, ph: 'Character name' })}</label><label class="fld"><span>Player</span>${inp('C.player', C.player)}</label></div>
     <label class="fld"><span>Concept</span>${inp('C.concept', C.concept, { ph: 'A short pitch for the character' })}</label></div></div>
     <div class="g2" style="margin-top:12px"><label class="fld"><span>Description</span>${area('C.desc', C.desc, { rows: 3, ph: 'Look, manner, voice' })}</label><label class="fld"><span>History</span>${area('C.history', C.history, { rows: 3, ph: 'Where they came from' })}</label></div>
@@ -124,7 +124,7 @@ function archetypePanel(S, C) {
   const cur = byId(S.lib.archetypes, C.archetypeId);
   const sig = S.sets.find(x => x.flavor === 'sigassets');
   return `<div class="stack">${S.lib.archetypes.map(a => `<div class="entry" style="${cur && cur.id === a.id ? 'border-color:var(--crimson)' : ''}"><div class="eh"><b class="k" style="font-size:17px;text-transform:uppercase">${esc(a.name || 'Unnamed')}</b><span class="grow"></span>
-      ${cur && cur.id === a.id ? '<span class="tag">Applied</span>' : `<button class="btn small" data-act="applyArch" data-id="${a.id}">Use this archetype</button>`}</div>
+      ${cur && cur.id === a.id ? '<span class="tag">Applied</span>' : `<button class="btn small" data-act="applyArch" data-id="${esc(a.id)}">Use this archetype</button>`}</div>
       ${a.pitch ? `<p class="desc small" style="margin:4px 0 0">${esc(a.pitch)}</p>` : ''}
       ${a.dists && a.dists.length ? `<p class="small" style="margin:4px 0 0">${esc(a.dists.map(d => d.name).filter(Boolean).join(' · '))}</p>` : ''}
       ${cur && cur.id === a.id && sig && (a.sig || []).length ? `<div class="row" style="margin-top:8px"><span class="lbl">Pick a signature asset:</span>${a.sig.map((x, j) => { const has = (C.entries[sig.id] || []).some(e => e.archSig && e.name === x.name); return `<button class="chip click" data-act="archSig" data-j="${j}" aria-pressed="${has}" style="${has ? 'border-color:var(--crimson)' : ''}">${dieSvg(x.die)}${esc(x.name || 'Unnamed')}</button>`; }).join('')}</div>` : ''}
@@ -246,9 +246,9 @@ function fixedStage(S, C, set) {
       ${diePick(p, v, { none: cr.mode === 'array' || cr.mode === 'free' })}
       <span class="gd">${esc(g[v] || '')}</span></div>
       ${set.statements ? `<div style="padding:0 0 6px">${inp(`C.stmt.${set.id}.${t.id}.text`, ((C.stmt[set.id] || {})[t.id] || {}).text, { ph: `Statement for ${t.name || 'this trait'}, e.g. “Tough as nails”`, cls: 'bare' })}</div>` : ''}
-      ${set.sfx && (t.sfx || []).length ? `<div style="padding:0 0 6px 6px">${t.sfx.map(x => `<label class="sfxpick"><input type="checkbox" class="bubble" ${C.unlocks[x.id] ? 'checked' : ''} data-act="toggleUnlock" data-id="${x.id}"><span class="small"><b>${esc(x.name)}:</b> ${esc(x.text)}</span></label>`).join('')}</div>` : ''}
+      ${set.sfx && (t.sfx || []).length ? `<div style="padding:0 0 6px 6px">${t.sfx.map(x => `<label class="sfxpick"><input type="checkbox" class="bubble" ${C.unlocks[x.id] ? 'checked' : ''} data-act="toggleUnlock" data-id="${esc(x.id)}"><span class="small"><b>${esc(x.name)}:</b> ${esc(x.text)}</span></label>`).join('')}</div>` : ''}
       ${set.specialties ? `<div class="row" style="padding:0 0 8px 6px;gap:6px">${sp.map(([s, i]) => `<span class="chip">${S.spec.multiLevel ? `<select style="width:auto;padding:1px 4px;font-size:13px" ${bindAttr(`C.specs.${i}.die`)} data-type="num" data-re>${[6, 8, 10, 12].map(d => `<option value="${d}" ${+s.die === d ? 'selected' : ''}>d${d}</option>`).join('')}</select>` : dieSvg(6)}<input style="width:150px;padding:2px 5px;font-size:14px" value="${esc(s.name)}" placeholder="Specialty" ${bindAttr(`C.specs.${i}.name`)}><button class="x" data-act="delItem" data-path="C.specs" data-i="${i}" aria-label="Remove specialty">✕</button></span>`).join('')}
-        <button class="linkbtn" data-act="addSpec" data-set="${set.id}" data-t="${t.id}">+ specialty</button>${set.freeSpec === t.id ? '<span class="small muted">(one free at d6+)</span>' : ''}</div>` : ''}`;
+        <button class="linkbtn" data-act="addSpec" data-set="${esc(set.id)}" data-t="${esc(t.id)}">+ specialty</button>${set.freeSpec === t.id ? '<span class="small muted">(one free at d6+)</span>' : ''}</div>` : ''}`;
   }).join('');
 }
 A.toggleUnlock = el => { const C = curC(); C.unlocks[el.dataset.id] = !C.unlocks[el.dataset.id]; touch(C); refreshLive(); };
@@ -265,7 +265,7 @@ function openStage(S, C, set) {
       ${set.statements ? `<div style="margin-top:6px">${inp(p + '.statement', e.statement, { ph: 'Statement, e.g. “He’s my brother from another mother”', cls: 'bare' })}</div>` : ''}
       ${set.sfx ? `<div style="margin-top:6px">${sfxEditor(p + '.sfx', e.sfx, S, { unlock: true })}</div>` : ''}</div>`;
   }).join('') + (others.length ? `<datalist id="dl-${set.id}">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist>` : '') +
-    `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${set.id}">Add ${esc(set.name.replace(/s$/, '').toLowerCase())}</button></div>`;
+    `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${esc(set.id)}">Add ${esc(set.name.replace(/s$/, '').toLowerCase())}</button></div>`;
 }
 A.addEntry = el => { const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); C.entries[set.id].push(newEntry(set)); touch(C); render(); };
 
@@ -277,7 +277,7 @@ function resStage(S, C, set) {
       <span class="inline-num"><input type="number" min="1" max="6" value="${e.count}" ${bindAttr(p + '.count')} data-type="num" data-re style="width:56px">×</span>${diePick(p + '.die', e.die, { min: 6 })}
       <button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       <div class="g2" style="margin-top:6px">${inp(p + '.tags.0', e.tags[0], { ph: 'Tag, e.g. Investigation' })}${inp(p + '.tags.1', e.tags[1], { ph: 'Tag, e.g. Law' })}</div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${set.id}">Add resource</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${esc(set.id)}">Add resource</button></div>`;
 }
 function psStage(S, C, set) {
   const lib = S.lib.powersets;
@@ -289,11 +289,11 @@ function psStage(S, C, set) {
       ${ps.powers.map((pw, j) => `<div class="row" style="margin-top:3px"><input class="grow" value="${esc(pw.name)}" placeholder="Power" ${bindAttr(`${p}.powers.${j}.name`)}>${diePick(`${p}.powers.${j}.die`, pw.die, { min: 6 })}<span class="small muted" style="width:86px">${esc((GUIDES.powers[pw.die]) || '')}</span><button class="icon-btn sm" data-act="delItem" data-path="${p}.powers" data-i="${j}" aria-label="Remove power">✕</button></div>`).join('')}
       <button class="linkbtn" data-act="pushItem" data-path="${p}.powers" data-item='${esc(JSON.stringify({ name: '', die: 8 }))}'>+ power</button>
       <div class="g2" style="margin-top:8px"><div><div class="lbl">${esc(T(S, 'sfx'))}</div>${sfxEditor(p + '.sfx', ps.sfx, S)}</div><div><div class="lbl">${esc(T(S, 'limit'))}s</div>${sfxEditor(p + '.limits', ps.limits, S)}</div></div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="psFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new power set</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="psFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new power set</button></div>`;
 }
 A.psFromLib = el => {
   const S = curS();
-  openModal('Power set library', S.lib.powersets.map((ps, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="psLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(ps.name || 'Unnamed')}</div><div class="sm">${esc(ps.desc || '')}</div><div class="sm muted">${esc((ps.powers || []).map(x => x.name + ' d' + x.die).join(', '))}</div></div></button>`).join(''), { wide: true });
+  openModal('Power set library', S.lib.powersets.map((ps, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="psLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(ps.name || 'Unnamed')}</div><div class="sm">${esc(ps.desc || '')}</div><div class="sm muted">${esc((ps.powers || []).map(x => x.name + ' d' + x.die).join(', '))}</div></div></button>`).join(''), { wide: true });
 };
 A.psLibPick = el => { const S = curS(), C = curC(); const ps = clone(S.lib.powersets[+el.dataset.j]); ps.id = uid('e_'); ps.powers.forEach(x => x.id = uid('p_')); ps.sfx.forEach(x => x.id = uid('x_')); ps.limits.forEach(x => x.id = uid('x_')); ps.shutdown = false; C.entries[el.dataset.set].push(ps); closeModal(); touch(C); render(); };
 function abStage(S, C, set) {
@@ -304,11 +304,11 @@ function abStage(S, C, set) {
       <div class="g2" style="margin-top:6px">${sel(p + '.effect', a.effect, POWER_EFFECTS, { re: false })}${inp(p + '.descriptor', a.descriptor, { ph: 'Descriptor, e.g. Flame Strike' })}</div>
       ${area(p + '.desc', a.desc, { rows: 1, cls: 'bare', ph: 'What it looks like' })}
       <div style="margin-top:6px">${sfxEditor(p + '.sfx', a.sfx, S, { unlock: true })}</div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new ability</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new ability</button></div>`;
 }
 A.abFromLib = el => {
   const S = curS();
-  openModal('Ability library', S.lib.abilities.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
+  openModal('Ability library', S.lib.abilities.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
 };
 A.abLibPick = el => { const S = curS(), C = curC(); const a = clone(S.lib.abilities[+el.dataset.j]); a.id = uid('e_'); a.sfx = (a.sfx || []).map(x => newSfx(x.name, x.text, false)); C.entries[el.dataset.set].push(a); closeModal(); touch(C); render(); };
 function talStage(S, C, set) {
@@ -318,12 +318,12 @@ function talStage(S, C, set) {
     return `<div class="entry"><div class="eh"><input class="nm" value="${esc(t.name)}" placeholder="Talent" ${bindAttr(p + '.name')}><button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       ${area(p + '.desc', t.desc, { rows: 1, cls: 'bare', ph: 'Description (optional)' })}
       <div class="g2" style="margin-top:6px"><label class="fld"><span>Activation</span>${area(p + '.activation', t.activation, { rows: 2 })}</label><label class="fld"><span>Effect</span>${area(p + '.effect', t.effect, { rows: 2 })}</label></div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="talFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new talent</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="talFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new talent</button></div>`;
 }
 A.talFromLib = el => {
   const S = curS();
   const groups = {}; S.lib.talents.forEach((t, j) => { (groups[t.group || 'Talents'] = groups[t.group || 'Talents'] || []).push([t, j]); });
-  openModal('Talent library', Object.entries(groups).map(([g, items]) => `<h3 style="margin-top:12px">${esc(g)}</h3>` + items.map(([t, j]) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="talLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(t.name || 'Unnamed')}</div><div class="sm"><b>Activation:</b> ${esc(t.activation)}<br><b>Effect:</b> ${esc(t.effect)}</div></div></button>`).join('')).join(''), { wide: true });
+  openModal('Talent library', Object.entries(groups).map(([g, items]) => `<h3 style="margin-top:12px">${esc(g)}</h3>` + items.map(([t, j]) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="talLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(t.name || 'Unnamed')}</div><div class="sm"><b>Activation:</b> ${esc(t.activation)}<br><b>Effect:</b> ${esc(t.effect)}</div></div></button>`).join('')).join(''), { wide: true });
 };
 A.talLibPick = el => { const S = curS(), C = curC(); const t = clone(S.lib.talents[+el.dataset.j]); t.id = uid('e_'); C.entries[el.dataset.set].push(t); closeModal(); touch(C); render(); };
 

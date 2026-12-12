@@ -2,13 +2,13 @@
 function pathMapView(S) {
   const pcs = charsOf(S);
   const W = 1000, H = 720, cx = W / 2, cy = H / 2, R = Math.min(250, 120 + pcs.length * 30);
-  const nodes = {}, edges = [];
-  const pcPos = {};
+  const nodes = Object.create(null), edges = [];
+  const pcPos = Object.create(null);
   pcs.forEach((c, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, pcs.length); pcPos[c.id] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), a }; });
-  const nameToPc = {}; pcs.forEach(c => { if (c.name) nameToPc[c.name.toLowerCase()] = c.id; });
+  const nameToPc = Object.create(null); pcs.forEach(c => { const k = asStr(c.name).toLowerCase(); if (k && !nameToPc[k]) nameToPc[k] = c.id; });
   pcs.forEach(c => {
-    Object.values(c.pathways || {}).forEach(rec => (rec.els || []).forEach(e => {
-      if (!(e.name || '').trim()) return;
+    Object.values(isObj(c.pathways) ? c.pathways : {}).forEach(rec => (isObj(rec) && Array.isArray(rec.els) ? rec.els : []).forEach(e => {
+      if (!isObj(e) || !asStr(e.name).trim()) return; e = Object.assign({}, e, { name: asStr(e.name), link: asStr(e.link) });
       if (e.type === 'pc') { const o = nameToPc[e.name.toLowerCase()]; if (o) edges.push({ from: c.id, to: 'pc:' + o, label: e.link, pc: true }); return; }
       const key = (e.type === 'circle' || e.type === 'triangle' ? e.type : 'res') + ':' + e.name.trim().toLowerCase();
       if (!nodes[key]) nodes[key] = { key, name: e.name.trim(), type: e.type, links: [] };
@@ -53,6 +53,7 @@ function pathMapView(S) {
   return `<div class="pagehead"><div><h1>Pathways map</h1><p class="lede">${esc(S.name)}: the people, places and situations your characters are tied to.</p></div>
     <div class="acts"><button class="btn quiet" data-act="print">Print</button><button class="btn quiet" data-act="cview" data-v="list">Back to characters</button></div></div>
     ${empty ? `<div class="empty" style="margin-bottom:16px"><p>Elements appear here as players fill in their pathways stages in the builder.</p></div>` : ''}
-    <svg class="pmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pathways map">${svg}</svg>
+    <svg class="pmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pathways map for ${esc(S.name)}">${svg}</svg>
+    ${list.length ? `<ul class="small">${list.map(n => `<li><b>${esc(n.name)}</b> — linked to ${n.links.map(id => esc((pcs.find(c => c.id === id) || {}).name || 'a character')).join(', ')}</li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin-top:8px">Rectangle: player character · Circle: secondary character · Triangle: situation · Diamond: resource (extra, organization, prop or location). Elements with the same name are merged, so shared connections meet in the middle.</p>`;
 }

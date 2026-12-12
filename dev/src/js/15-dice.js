@@ -1,5 +1,6 @@
 /* ============ Dice view: pool, roll, opposition, log ============ */
-function poolChar() { const c = DB.chars[POOL.charId]; return c && c.settingId === DB.ui.settingId ? c : curC(); }
+function poolChar() { const c = DB.chars[POOL.charId]; const pick = c && c.settingId === DB.ui.settingId ? c : curC(); return pick && (typeof netCanWrite !== 'function' || netCanWrite(pick)) ? pick : null; }
+function releasePPGain() { if (POOL.last) POOL.last.ppGainReleased = true; }
 VIEWS.dice = () => {
   const S = curS();
   const C = S ? poolChar() : null;
@@ -9,7 +10,7 @@ VIEWS.dice = () => {
   const cost = poolCost(POOL.own) + sum(POOL.own.map(i => +i.ppCost || 0));
   const scaleOn = S && on(S, 'scale');
   const own = `<div class="panel"><div class="bar">Your pool</div><div class="in">
-    ${chars.length ? `<div class="row" style="margin-bottom:10px"><label class="fld grow"><span>Rolling for</span><select data-act-change="poolCharPick">${chars.map(c => `<option value="${c.id}" ${C && C.id === c.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}</option>`).join('')}<option value="" ${C ? '' : 'selected'}>Nobody (loose dice)</option></select></label>
+    ${chars.length ? `<div class="row" style="margin-bottom:10px"><label class="fld grow"><span>Rolling for</span><select data-act-change="poolCharPick">${chars.map(c => `<option value="${esc(c.id)}" ${C && C.id === c.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}</option>`).join('')}<option value="" ${C ? '' : 'selected'}>Nobody (loose dice)</option></select></label>
       ${C ? `<div class="row" style="gap:4px;align-self:flex-end"><button class="icon-btn" data-act="ppBumpPool" data-n="-1" aria-label="Spend">−</button><b class="k" style="font-size:18px">${C.pp} ${esc(pp)}</b><button class="icon-btn" data-act="ppBumpPool" data-n="1" aria-label="Gain">+</button></div>` : ''}</div>` : ''}
     <div class="row" style="gap:6px;min-height:36px">${POOL.own.map((it, i) => `<span class="chip ${it.setKey && POOL.own.filter(x => x.setKey === it.setKey).indexOf(it) > 0 ? 'cost' : ''}">${dieSvg(it.die)}<span>${esc(it.label || 'd' + it.die)}</span>
       <button class="x" data-act="poolStep" data-i="${i}" data-n="-1" aria-label="Step down" title="Step down">▾</button><button class="x" data-act="poolStep" data-i="${i}" data-n="1" aria-label="Step up" title="Step up">▴</button><button class="x" data-act="poolDouble" data-i="${i}" aria-label="Double" title="Double">×2</button><button class="x" data-act="poolDel" data-side="own" data-i="${i}" aria-label="Remove">✕</button></span>`).join('')}
@@ -29,33 +30,33 @@ VIEWS.dice = () => {
   return `${head}
     ${zone}
     <section class="sec" style="margin-top:22px"><div class="sec-head"><h2>Roll log</h2>${DB.log.length ? '<button class="btn quiet small" data-act="clearLog">Clear log</button>' : ''}</div>
-    <ul class="loglist">${DB.log.slice(0, 30).map(l => `<li><span class="muted small">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> <b class="k">${esc(l.who)}</b> ${esc(l.text)}</li>`).join('') || '<li class="muted">No rolls yet.</li>'}</ul></section>
+    <ul class="loglist">${DB.log.slice(0, 30).map(l => `<li><span class="muted small logtime">${esc(new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <b class="k">${esc(l.who)}</b> ${esc(l.text)}</li>`).join('') || '<li class="muted">No rolls yet.</li>'}</ul></section>
     ${S ? netRollFeed(S) : ''}`;
 };
 A.poolCharPick = el => { POOL.charId = el.value || null; if (el.value) DB.ui.charId = el.value; render(); };
-A.ppBumpPool = el => { const C = poolChar(); if (!C) return; C.pp = Math.max(0, C.pp + (+el.dataset.n)); touch(C); render(); };
+A.ppBumpPool = el => { const C = poolChar(); if (!C) return; C.pp = clamp((+C.pp || 0) + (+el.dataset.n), 0, 99); touch(C); render(); };
 A.poolAddDie = el => { POOL.own.push({ id: uid('pl_'), die: +el.dataset.die, label: 'd' + el.dataset.die }); render(); };
 A.poolStep = el => { const it = POOL.own[+el.dataset.i]; const d = +el.dataset.n > 0 ? stepUp(it.die) : stepDown(it.die); if (!d) POOL.own.splice(+el.dataset.i, 1); else it.die = Math.min(12, d); render(); };
 A.poolDouble = el => { const it = POOL.own[+el.dataset.i]; POOL.own.splice(+el.dataset.i + 1, 0, { id: uid('pl_'), die: it.die, label: (it.label || '') + ' (doubled)' }); render(); };
 A.poolDel = el => { const side = el.dataset.side; const arr = side === 'res' ? POOL.res : side === 'opp' ? POOL.opp : POOL.own; arr.splice(+el.dataset.i, 1); if (DB.ui.tab === 'dice' || DB.ui.tab === 'gm') render(); else renderTray(); };
-A.clearPool = () => { POOL.own = []; POOL.res = []; POOL.scale = 0; if (DB.ui.tab === 'dice') render(); else renderTray(); };
+A.clearPool = () => { releasePPGain(); POOL.own = []; POOL.res = []; POOL.scale = 0; if (DB.ui.tab === 'dice') render(); else renderTray(); };
 A.setPrefer = el => { DB.ui.prefer = el.dataset.v; if (POOL.last) { autoAssign(POOL.last.results, assignOpts(curS(), POOL.last)); } render(); };
 A.toggleScale = () => { POOL.scale = POOL.scale ? 0 : 1; render(); };
-A.clearLog = () => { DB.log = []; save(); render(); };
+A.clearLog = () => confirmBox('Clear the roll log?', () => { DB.log = []; save(); render(); }, 'Clear');
 A.rollFromTray = () => { DB.ui.tab = 'dice'; A.rollPool(); };
 A.pickFromFile = () => {
   const S = curS(), C = poolChar(); if (!C) return;
   const groups = [];
   S.sets.forEach(set => {
     const items = [];
-    if (set.kind === 'fixed') set.traits.forEach(t => { const v = +((C.ratings[set.id] || {})[t.id] || 0); if (v) items.push(`<button class="chip click" data-act="poolTrait2" data-set="${set.id}" data-t="${t.id}">${dieSvg(v)}${esc(t.name)}</button>`); });
+    if (set.kind === 'fixed') set.traits.forEach(t => { const v = +((C.ratings[set.id] || {})[t.id] || 0); if (v) items.push(`<button class="chip click" data-act="poolTrait2" data-set="${esc(set.id)}" data-t="${esc(t.id)}">${dieSvg(v)}${esc(t.name)}</button>`); });
     else if (set.kind === 'distinctions') (C.entries[set.id] || []).forEach((d, k) => { if (d.name) { items.push(`<button class="chip click" data-act="poolDist2" data-k="${k}">${dieSvg(+d.die || 8)}${esc(d.name)}</button>`); items.push(`<button class="chip click" data-act="poolHinder2" data-k="${k}">${dieSvg(4)}${esc(d.name)} (Hinder)</button>`); } });
-    else if (set.kind === 'open') (C.entries[set.id] || []).forEach(e => { if (e.name && +e.die) items.push(`<button class="chip click" data-act="poolEntry2" data-set="${set.id}" data-id="${e.id}">${dieSvg(e.die)}${esc(e.name)}</button>`); });
-    else if (set.kind === 'powersets') (C.entries[set.id] || []).forEach(ps => { if (!ps.shutdown) ps.powers.forEach(pw => { if (+pw.die) items.push(`<button class="chip click" data-act="poolPower2" data-set="${set.id}" data-ps="${ps.id}" data-id="${pw.id}">${dieSvg(pw.die)}${esc(pw.name)}</button>`); }); });
-    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${set.id}" data-id="${a.id}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
+    else if (set.kind === 'open') (C.entries[set.id] || []).forEach(e => { if (e.name && +e.die) items.push(`<button class="chip click" data-act="poolEntry2" data-set="${esc(set.id)}" data-id="${esc(e.id)}">${dieSvg(e.die)}${esc(e.name)}</button>`); });
+    else if (set.kind === 'powersets') (C.entries[set.id] || []).forEach(ps => { if (!ps.shutdown) ps.powers.forEach(pw => { if (+pw.die) items.push(`<button class="chip click" data-act="poolPower2" data-set="${esc(set.id)}" data-ps="${esc(ps.id)}" data-id="${esc(pw.id)}">${dieSvg(pw.die)}${esc(pw.name)}</button>`); }); });
+    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${esc(set.id)}" data-id="${esc(a.id)}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
     if (items.length) groups.push(`<div class="pickgrp"><div class="pg">${esc(set.name)}</div><div class="trait-picker">${items.join('')}</div></div>`);
   });
-  const sp = (C.specs || []).filter(s => s.name); if (sp.length) groups.push(`<div class="pickgrp"><div class="pg">Specialties</div><div class="trait-picker">${sp.map(s => `<button class="chip click" data-act="poolSpec2" data-id="${s.id}">${dieSvg(s.die || 6)}${esc(s.name)}</button>`).join('')}</div></div>`);
+  const sp = (C.specs || []).filter(s => s.name); if (sp.length) groups.push(`<div class="pickgrp"><div class="pg">Specialties</div><div class="trait-picker">${sp.map(s => `<button class="chip click" data-act="poolSpec2" data-id="${esc(s.id)}">${dieSvg(s.die || 6)}${esc(s.name)}</button>`).join('')}</div></div>`);
   const tm = C.temps.filter(t => t.type === 'asset'); if (tm.length) groups.push(`<div class="pickgrp"><div class="pg">${esc(T(S, 'asset'))}s</div><div class="trait-picker">${tm.map(t => `<button class="chip click" data-act="poolTemp2" data-i="${C.temps.indexOf(t)}">${dieSvg(t.die)}${esc(t.name)}</button>`).join('')}</div></div>`);
   openModal('Add from ' + (C.name || 'file'), (groups.join('') || '<p class="muted">Nothing rated yet.</p>') + '<p class="small muted" style="margin-top:12px">Tap as many as you like; the pool updates behind this window.</p>', { wide: true });
 };
@@ -71,6 +72,7 @@ function currentTarget() {
   return null;
 }
 A.rollPool = () => {
+  releasePPGain();
   const S = curS(); const C = S ? poolChar() : null;
   if (!POOL.own.length && !POOL.res.length) { render(); return; }
   const cost = poolCost(POOL.own) + sum(POOL.own.map(i => +i.ppCost || 0));
@@ -96,7 +98,7 @@ A.rollPool = () => {
     items.forEach(i => {
       if (i.challenge) { const st = (C.stmt[i.challenge.set] = C.stmt[i.challenge.set] || {}); const s = (st[i.challenge.t] = st[i.challenge.t] || {}); if (!s.challenged) { const v = +C.ratings[i.challenge.set][i.challenge.t]; s.challenged = true; s.orig = v; C.ratings[i.challenge.set][i.challenge.t] = stepDown(v) || 4; if (on(S, 'growth')) C.growthPool.push(v); R.events.push('statement challenged'); } }
       if (i.challengeEntry) { const e = (C.entries[i.challengeEntry.set] || []).find(x => x.id === i.challengeEntry.id); if (e && !e.challenged) { e.challenged = true; e.origDie = e.die; e.die = stepDown(+e.die) || 4; if (on(S, 'growth')) C.growthPool.push(+e.origDie); R.events.push('statement challenged'); } }
-      if (i.push) { C.stress[i.push] = Math.min(13, stepUp(+C.stress[i.push])); R.events.push('pushed stress steps up'); }
+      if (i.push) { C.stress[i.push] = Math.min(12, stepUp(+C.stress[i.push])); R.events.push('pushed stress steps up'); }
     });
     POOL.res.forEach(r => { const e = (C.entries[r.resSet] || []).find(x => x.id === r.resId); if (e) e.spent = (+e.spent || 0) + 1; });
     touch(C);
@@ -118,7 +120,7 @@ function logRoll(S, C, R) {
   if (o.botch) t += ' (BOTCH)';
   if (R.target != null) t += ` vs ${R.target}: ${o.success ? (o.heroic ? 'heroic success' : 'success') : 'fail'}`;
   if (R.events.length) t += ' · ' + R.events.join(', ');
-  DB.log.unshift({ at: R.at, who: C ? (C.name || 'Unnamed') : 'Loose dice', text: t.replace(/PP/g, pp) });
+  DB.log.unshift({ at: R.at, who: C ? (C.name || 'Unnamed') : 'Loose dice', text: t });
   DB.log = DB.log.slice(0, 80); netRoll(DB.log[0]); save();
 }
 function resultPanel(S, C) {
@@ -157,26 +159,27 @@ A.cycleRole = el => {
   r.role = r.role === null ? 'total' : r.role === 'total' ? (noEff ? null : 'effect') : null;
   render();
 };
-function spendPP(n = 1) { const S = curS(), C = poolChar(); if (!C) return false; if (C.pp < n) { toast(`Not enough ${T(S, 'pps').toLowerCase()}.`, 'bad'); return false; } C.pp -= n; touch(C); return true; }
-A.spendKeep = () => { if (!spendPP()) return; const R = POOL.last; R.keep++; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (left[0]) left[0].role = 'total'; R.events.push('kept an extra die'); render(); };
-A.spendEffect = () => { if (!spendPP()) return; const R = POOL.last; R.effects++; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.die - a.die); if (left[0]) left[0].role = 'effect'; render(); };
+function spendPP(n = 1) { const S = curS(), C = poolChar(); if (!C) return false; const held = POOL.last && POOL.last.ppGain && !POOL.last.ppGainReleased && POOL.last.charId === C.id ? POOL.last.ppGain : 0; if (C.pp - held < n) { toast(held && C.pp >= n ? `Points earned from this roll can't be spent on it.` : `Not enough ${T(S, 'pps').toLowerCase()}.`, 'bad'); return false; } C.pp -= n; touch(C); return true; }
+A.spendKeep = () => { const R = POOL.last; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (!left[0] && R.results.filter(r => r.role === 'total').length <= R.keep) return toast('No unused die to keep.', 'bad'); if (!spendPP()) return; R.keep++; if (left[0]) left[0].role = 'total'; R.events.push('kept an extra die'); render(); };
+A.spendEffect = () => { const R = POOL.last; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.die - a.die); if (!left[0] && R.results.filter(r => r.role === 'effect').length <= R.effects) return toast('No unused die for an extra effect.', 'bad'); if (!spendPP()) return; R.effects++; if (left[0]) left[0].role = 'effect'; render(); };
 A.spendHero = el => {
   const S = curS(), C = poolChar(); const i = +el.dataset.i; const d = C.hero[i];
   if (!S.opt.heroAsPP || C.pp > 0) { if (!spendPP()) return; }
   C.hero.splice(i, 1); const v = rollDie(d); POOL.last.hero.push({ die: d, val: v }); touch(C);
-  if (v === 1) toast(`The ${T(S, 'hero').toLowerCase()} came up a hitch.`, 'bad');
+  if (v === 1) { C.hero.push(d); C.hero.sort((a, b) => a - b); toast(`The ${T(S, 'hero').toLowerCase()} came up a hitch, so you reclaim it.`, 'bad'); }
   render();
 };
-A.rerollEffect = () => { const R = POOL.last; const re = R.results.map(r => ({ die: r.die, val: rollDie(r.die) })).sort((a, b) => b.val - a.val || b.die - a.die); R.rerollEffect = re[0] ? re[0].die : 4; toast(`Reroll: highest was a ${re[0].val} on a d${re[0].die}`); render(); };
+A.rerollEffect = () => { const R = POOL.last; if (R.rerolled) return toast('Already rerolled for effect on this roll.', 'bad'); R.rerolled = true; const re = R.results.map(r => ({ die: r.die, val: rollDie(r.die) })).sort((a, b) => b.val - a.val || b.die - a.die); R.rerollEffect = re[0] ? re[0].die : 4; toast(`Reroll: highest was a ${re[0].val} on a d${re[0].die}`); render(); };
 A.activateHitch = () => {
-  const S = curS(), C = poolChar(); const R = POOL.last; const o = outcome(R, S);
+  const S = curS(), C = poolChar(); const R = POOL.last; if (R.hitchActivated) return toast('These hitches were already activated.', 'bad');
+  const o = outcome(R, S);
   const d = hitchComplication(o.hitches);
   const doom = on(S, 'doom');
   openModal('Activate hitches', `<p class="prose small">${esc(C.name || 'The character')} gets a ${esc(T(S, 'pp').toLowerCase())}.</p>
     <label class="fld"><span>New complication on ${esc(C.name || 'them')} (${dlabel(Math.min(12, d))})</span><input id="hcName" placeholder="e.g. Twisted ankle"></label>`,
     { actions: `${doom ? `<button class="btn ghost" id="hcDoom">Add to ${esc(S.opt.doomName || 'doom pool')} instead</button>` : ''}<button class="btn" id="hcGo">Create complication</button>` });
-  $('#hcGo').onclick = () => { C.pp++; C.temps.push({ id: uid('tm_'), name: $('#hcName').value.trim() || T(S, 'complication'), die: Math.min(12, d), type: 'comp', scope: 'open' }); touch(C); closeModal(); render(); toast('Complication added'); };
-  if (doom) $('#hcDoom').onclick = () => { const G = curG(); C.pp++; R.results.filter(r => r.val === 1).forEach(r => G.doom.push(r.die)); G.doom.sort((a, b) => a - b); touch(C); closeModal(); render(); toast('Added to the ' + (S.opt.doomName || 'doom pool').toLowerCase()); };
+  $('#hcGo').onclick = () => { R.hitchActivated = true; C.pp = Math.min(99, C.pp + 1); C.temps.push({ id: uid('tm_'), name: $('#hcName').value.trim() || T(S, 'complication'), die: Math.min(12, d), type: 'comp', scope: 'open' }); touch(C); closeModal(); render(); toast('Complication added'); };
+  if (doom) $('#hcDoom').onclick = () => { const G = curG(); R.hitchActivated = true; C.pp = Math.min(99, C.pp + 1); const hd = Math.max(...R.results.filter(r => r.val === 1).map(r => r.die)); const up = G.doom.filter(x => x >= hd).sort((a, b) => a - b)[0]; if (up) G.doom[G.doom.indexOf(up)] = Math.min(12, stepUp(up)); else G.doom.push(hd); G.doom.sort((a, b) => a - b); touch(C); closeModal(); render(); toast(up ? 'Stepped up a die in the ' + (S.opt.doomName || 'doom pool').toLowerCase() : 'Added to the ' + (S.opt.doomName || 'doom pool').toLowerCase()); };
 };
 
 /* ---------- opposition ---------- */
@@ -241,7 +244,7 @@ A.rollOpp = () => {
   render();
 };
 A.cycleOpp = el => { const O = POOL.opRoll; if (O.static != null) return; const r = O.results[+el.dataset.i]; r.role = r.role === null ? 'total' : r.role === 'total' ? 'effect' : null; O.total = oppTotalNow(O); render(); };
-A.gmKeep = () => { const G = curG(); if (G.bank < 1) return toast('The bank is empty.', 'bad'); G.bank--; const O = POOL.opRoll; const left = O.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (left[0]) left[0].role = 'total'; O.total = oppTotalNow(O); save(); render(); };
+A.gmKeep = () => { const G = curG(); const O = POOL.opRoll; const left = O.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (!left[0] && O.results.filter(r => r.role === 'total').length <= O.keep) return toast('No unused die to keep.', 'bad'); if (G.bank < 1) return toast('The bank is empty.', 'bad'); G.bank--; O.keep++; if (left[0]) left[0].role = 'total'; O.total = oppTotalNow(O); save(); render(); };
 
 /* ---------- outcome ---------- */
 function outcomePanel(S) {
@@ -264,11 +267,19 @@ function outcomePanel(S) {
     detail = `<p class="small" style="margin:6px 0 0"><b class="k">High stakes:</b> ${winEff > loseEff ? `the loser is taken out (or spends a ${esc(pp)} to take a ${dlabel(Math.min(winEff, 12))} complication instead).` : `the loser's effect die was as big, so no take-out: they take a ${dlabel(Math.min(winEff, 12))} complication.`}</p>
       <p class="small" style="margin:2px 0 0"><b class="k">Otherwise:</b> the loser takes a ${dlabel(Math.min(winEff > loseEff ? winEff : stepDown(winEff) || 4, 12))} complication${winEff > loseEff ? '' : ' (stepped down, since their effect die was as big)'}.</p>`;
   } else detail = `<p class="small" style="margin:6px 0 0">No effect dice: the loser takes a ${dlabel(dieAt(idx(6) + heroic))} complication, or is taken out in a high-stakes scene.</p>`;
-  const showBank = S && on(S, 'heroDice') && iWin && heroic && poolChar() && O.highest;
+  const showBank = S && on(S, 'heroDice') && iWin && heroic && poolChar() && O.highest && !(R && R.heroBanked);
+  const showRemove = S && on(S, 'heroDice') && !iWin && heroic && poolChar() && O.highest && poolChar().hero.some(d => d <= O.highest.die) && !(R && R.heroRemoved);
   return `<div class="panel" style="margin-top:18px"><div class="bar">Result</div><div class="in">
     <div class="row" style="gap:18px"><span class="verdict ${iWin ? 'win' : 'lose'}">${iWin ? (heroic ? 'Heroic success' : 'You win') : (heroic ? 'Opposition wins big' : 'Opposition wins')}</span>
     <span class="k">${mine} vs ${theirs}</span><span class="small muted">${iFirst ? 'You rolled first, so the opposition had to beat you.' : 'The opposition rolled first, so you had to beat it.'}${heroic ? ` Won by ${margin}: effect die steps up ${plural(heroic, 'time')}.` : ''}</span></div>
     ${detail}
-    ${showBank ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="bankHeroFromRoll" data-die="${O.highest.die}">Bank a d${O.highest.die} ${esc(T(S, 'hero').toLowerCase())}</button></div>` : ''}</div></div>`;
+    ${showBank ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="bankHeroFromRoll" data-die="${O.highest.die}">Bank a d${O.highest.die} ${esc(T(S, 'hero').toLowerCase())}</button></div>` : ''}
+    ${showRemove ? `<div class="row" style="margin-top:8px"><button class="btn small ghost" data-act="removeHeroFromRoll" data-die="${O.highest.die}">GM heroic: remove a banked ${esc(T(S, 'hero').toLowerCase())} (d${O.highest.die} or smaller)</button></div>` : ''}</div></div>`;
 }
-A.bankHeroFromRoll = el => { const S = curS(), C = poolChar(); const d = +el.dataset.die; if (S.opt.heroOnePer && C.hero.includes(d)) return toast('Already banked a d' + d + '.', 'bad'); C.hero.push(d); C.hero.sort((a, b) => a - b); touch(C); toast('Banked a d' + d); render(); };
+function bankHeroDie(S, C, d) {
+  let die = d;
+  if (S.opt.heroOnePer) { while (die > 4 && C.hero.includes(die)) die = stepDown(die); if (C.hero.includes(die)) return 0; }
+  C.hero.push(die); C.hero.sort((a, b) => a - b); return die;
+}
+A.bankHeroFromRoll = el => { const S = curS(), C = poolChar(); if (POOL.last && POOL.last.heroBanked) return toast('Already banked for this roll.', 'bad'); const die = bankHeroDie(S, C, +el.dataset.die); if (!die) return toast('No room in the bank for that die.', 'bad'); if (POOL.last) POOL.last.heroBanked = true; touch(C); toast('Banked a d' + die); render(); };
+A.removeHeroFromRoll = el => { const C = poolChar(); if (POOL.last && POOL.last.heroRemoved) return; const cap = +el.dataset.die; const i = C.hero.map((d, j) => [d, j]).filter(([d]) => d <= cap).sort((a, b) => b[0] - a[0])[0]; if (!i) return; C.hero.splice(i[1], 1); if (POOL.last) POOL.last.heroRemoved = true; touch(C); toast('Removed a banked d' + i[0]); render(); };

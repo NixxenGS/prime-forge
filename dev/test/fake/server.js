@@ -17,7 +17,9 @@ function denied() { const e = new Error('Missing or insufficient permissions.');
 // ---- rules ----
 function tableOf(path) { const s = segs(path); return s[0] === 'tables' ? docs.get('tables/' + s[1]) : null; }
 function isGM(uid, path) { const t = tableOf(path); return !!(signedIn(uid) && t && t.gm === uid); }
-function isMember(uid, path) { const s = segs(path); return signedIn(uid) && (docs.has(`tables/${s[1]}/members/${uid}`) || isGM(uid, path)); }
+function isMember(uid, path) { const s = segs(path); return signedIn(uid) && docs.has('tables/' + s[1]) && (docs.has(`tables/${s[1]}/members/${uid}`) || isGM(uid, path)); }
+const keysOnly = (o, ks) => o && typeof o === 'object' && Object.keys(o).every(k => ks.includes(k));
+const strMax = (v, n) => typeof v === 'string' && v.length <= n;
 function allowRead(uid, path, data) {
   if (!signedIn(uid)) return false;
   const s = segs(path);
@@ -27,39 +29,52 @@ function allowRead(uid, path, data) {
   if (s.length === 2) return true;               // get only (list is refused in query())
   const sub = s[2];
   if (sub === 'members' || sub === 'rolls' || sub === 'checks') return isMember(uid, path);
-  if (sub === 'chars') return isGM(uid, path) || (isMember(uid, path) && data && data.hidden === false);
+  if (sub === 'chars') return isGM(uid, path) || (isMember(uid, path) && (!data || data.hidden === false));
   return false;
 }
 function allowWrite(uid, path, before, after) {
   if (!signedIn(uid)) return false;
   const s = segs(path);
-  if (s[0] === 'users') return s[1] === uid;
+  if (s[0] === 'users') return s[1] === uid && !!after && keysOnly(after, ['name', 'tables'])
+    && strMax(after.name || '', 40) && typeof (after.tables || {}) === 'object' && Object.keys(after.tables || {}).length <= 100;
   if (s[0] === 'codes') {
     if (before && after) return false;
-    if (!after) return before.gm === uid;
+    if (!after) return !before || before.gm === uid;
     const t = docs.get('tables/' + after.table);
-    return after.gm === uid && !!t && t.gm === uid;
+    return after.gm === uid && !!t && t.gm === uid && keysOnly(after, ['table', 'gm', 'name', 'at'])
+      && strMax(after.table, 64) && strMax(after.name || '', 80);
   }
   if (s[0] !== 'tables') return false;
+  const tableShape = d => keysOnly(d, ['gm', 'gmName', 'name', 'open', 'closed', 'settingJson', 'settingUpdated', 'created', 'at'])
+    && strMax(d.name || '', 80) && strMax(d.gmName || '', 40) && strMax(d.settingJson || '', 950000) && strMax(d.settingUpdated || '', 64);
   if (s.length === 2) {
-    if (!before) return after && after.gm === uid;
-    if (!after) return before.gm === uid;
-    return before.gm === uid && after.gm === before.gm;
+    if (!after) return !before || before.gm === uid;
+    if (!before) return after.gm === uid && tableShape(after);
+    return before.gm === uid && after.gm === before.gm && tableShape(after);
   }
   const sub = s[2], id = s[3];
   const gm = isGM(uid, path), mem = isMember(uid, path);
   if (sub === 'members') {
-    if (!after) return id === uid || gm;
-    if (!before) { const t = tableOf(path); return id === uid && !!t && (t.open !== false || gm); }
-    return id === uid;
+    if (!after) return !before || id === uid || gm;
+    const t = tableOf(path);
+    const shape = keysOnly(after, ['name', 'role', 'joined']) && strMax(after.name || '', 40) && (after.name || '').length > 0
+      && after.role === (t && id === t.gm ? 'gm' : 'player') && typeof (after.joined || 0) === 'number';
+    if (!before) return id === uid && !!t && (t.open !== false || gm) && shape;
+    return id === uid && shape;
   }
   if (sub === 'chars') {
-    if (!after) return gm || (before && before.owner === uid);
+    if (!after) return !before || gm || (mem && before.owner === uid);
+    const shape = keysOnly(after, ['owner', 'ownerName', 'name', 'hidden', 'json', 'updated', 'by', 'at'])
+      && strMax(after.owner || '', 128) && strMax(after.ownerName || '', 60) && strMax(after.name || '', 80)
+      && typeof (after.hidden || false) === 'boolean' && strMax(after.json || '', 950000)
+      && (after.by == null || after.by === uid);
+    if (!shape) return false;
     if (!before) return mem && (gm || (after.owner === uid && after.hidden === false));
-    return gm || (before.owner === uid && after.owner === uid && after.hidden === false);
+    return gm || (mem && before.owner === uid && after.owner === uid && after.hidden === false);
   }
   if (sub === 'checks') {
-    if (!before) return gm;
+    if (!before) return gm && keysOnly(after, ['type', 'label', 'target', 'targetName', 'charId', 'charName', 'gm', 'first', 'both', 'turn', 'status', 'rounds', 'n', 'winner', 'margin', 'heroic', 'created', 'at'])
+      && ['test', 'contest', 'other'].includes(after.type) && strMax(after.label || '', 120) && strMax(after.target || '', 128);
     if (!after) return gm;
     if (gm) return true;
     if (!mem || before.target !== uid || before.status !== 'open' || before.turn !== 'player') return false;
@@ -68,12 +83,25 @@ function allowWrite(uid, path, before, after) {
     if (after.n !== before.n + 1) return false;
     const br = before.rounds || {}, ar = after.rounds || {}, k = 'r' + before.n;
     const rk = new Set(Object.keys(br).concat(Object.keys(ar)).filter(x => JSON.stringify(br[x]) !== JSON.stringify(ar[x])));
-    return [...rk].every(x => x === k) && !!ar[k] && ar[k].side === 'player';
+    const r = ar[k];
+    const roundOk = r && keysOnly(r, ['side', 'who', 'total', 'effect', 'dice', 'hitches', 'botch', 'giveIn', 'static', 'at'])
+      && r.side === 'player' && strMax(r.who || '', 80) && Number.isInteger(r.total) && r.total >= 0 && r.total <= 99
+      && [0, 4, 6, 8, 10, 12].includes(r.effect || 0) && Number.isInteger(r.hitches || 0) && (r.hitches || 0) >= 0 && (r.hitches || 0) <= 20
+      && Array.isArray(r.dice || []) && (r.dice || []).length <= 24;
+    return [...rk].every(x => x === k) && roundOk
+      && ['open', 'done'].includes(after.status)
+      && (after.turn == null || ['gm', 'player'].includes(after.turn))
+      && (after.winner == null || ['gm', 'player'].includes(after.winner))
+      && Number.isInteger(after.margin || 0) && (after.margin || 0) >= 0 && (after.margin || 0) <= 99
+      && Number.isInteger(after.heroic || 0) && (after.heroic || 0) >= 0 && (after.heroic || 0) <= 9;
   }
   if (sub === 'rolls') {
-    if (!after) return gm;
+    if (!after) return gm || !before;
     if (before) return false;
-    return mem && after.by === uid && typeof after.text === 'string' && after.text.length <= 500;
+    const nowMs = Date.now();
+    return mem && after.by === uid && keysOnly(after, ['by', 'who', 'name', 'text', 'at'])
+      && strMax(after.who || '', 80) && strMax(after.name || '', 60) && strMax(after.text || '', 500)
+      && typeof after.at === 'number' && after.at <= nowMs + 300000 && after.at >= nowMs - 604800000;
   }
   return false;
 }
@@ -112,7 +140,7 @@ function query(uid, q) {
   for (const [f, op, v] of (q.where || [])) out = out.filter(x => op === '==' ? x.data[f] === v : true);
   for (const x of out) if (!allowRead(uid, x.path, x.data)) throw denied();
   if (!out.length && s[0] === 'tables' && !isMember(uid, q.path) && !isGM(uid, q.path)) throw denied();
-  if (q.orderBy) { const [f, dir] = q.orderBy; out.sort((a, b) => ((a.data[f] > b.data[f]) - (a.data[f] < b.data[f])) * (dir === 'desc' ? -1 : 1)); }
+  if (q.orderBy) { const [f, dir] = q.orderBy; out = out.filter(x => x.data[f] !== undefined); out.sort((a, b) => ((a.data[f] > b.data[f]) - (a.data[f] < b.data[f])) * (dir === 'desc' ? -1 : 1)); }
   if (q.limit) out = out.slice(0, q.limit);
   return out.map(x => ({ id: x.id, data: x.data }));
 }
@@ -158,7 +186,7 @@ function handle(o) {
     case 'query': return { docs: query(uid, o) };
     case 'set': { const before = docs.get(o.path); write(uid, o.path, o.merge ? deepMerge(before, o.data) : deepMerge({}, o.data)); return {}; }
     case 'update': { const before = docs.get(o.path); if (!before) { const e = new Error('No document to update: ' + o.path); e.code = 'not-found'; throw e; } write(uid, o.path, applyUpdate(before, o.data)); return {}; }
-    case 'delete': { if (!docs.has(o.path)) return {}; write(uid, o.path, null); return {}; }
+    case 'delete': { write(uid, o.path, null); return {}; }
     case 'add': { const id = nid('r_'); write(uid, o.path + '/' + id, deepMerge({}, o.data)); return { id }; }
     case 'sub': { const c = clients.get(o.client); if (!c) throw new Error('no client'); const sub = Object.assign({ uid }, o.sub); c.subs.set(o.subId, sub); const r = evalSub(sub); sub.last = JSON.stringify(r); setImmediate(() => { push(c, Object.assign({ subId: o.subId }, r)); if (r.error) c.subs.delete(o.subId); }); return {}; }
     case 'unsub': { const c = clients.get(o.client); if (c) c.subs.delete(o.subId); return {}; }

@@ -26,7 +26,7 @@ function fileView(S, C, blank) {
       <span class="row" style="gap:4px"><button class="icon-btn" data-act="ppBump" data-n="-1" aria-label="Spend a ${esc(T(S, 'pp'))}">−</button><span class="k" style="font-size:18px">${C.pp} ${esc(T(S, 'ppAbbr'))}</span><button class="icon-btn" data-act="ppBump" data-n="1" aria-label="Gain a ${esc(T(S, 'pp'))}">+</button></span></div>
       <div class="row"><button class="btn quiet small" data-act="newScene">New scene</button><button class="btn quiet small" data-act="newSession">New session</button><button class="btn quiet small" data-act="print">Print</button><button class="btn quiet small" data-act="cview" data-v="list">All characters</button><button class="btn quiet small" data-act="charMenu">More…</button></div></div>
       <p class="small muted noprint" style="max-width:1120px;margin:-4px auto 12px">Tap a trait's name to add its die to your pool. The pool tray appears at the bottom.</p>`;
-  const medal = !B && C.portrait ? `<div class="fmedal"><img src="${C.portrait}" alt=""></div>` : `<div class="fmedal" style="background:transparent;border:0">${emblem(S, 96)}</div>`;
+  const medal = !B && C.portrait ? `<div class="fmedal"><img src="${esc(C.portrait)}" alt=""></div>` : `<div class="fmedal" style="background:transparent;border:0">${emblem(S, 96)}</div>`;
   const head = `<div class="fhead"><div>
       <div class="fline-pair"><div class="fline big"><b>Name:</b><span>${B ? '' : esc(C.name)}</span></div><div class="fline"><b>Player:</b><span>${B ? '' : esc(C.player)}</span></div></div>
       <div class="fline"><b>Concept:</b><span>${B ? '' : esc(C.concept)}</span></div>
@@ -61,12 +61,12 @@ function fsetFixed(S, C, set, B) {
     const sp = set.specialties ? (C.specs || []).filter(s => s.setId === set.id && s.traitId === t.id && s.name) : [];
     const stress = shaken ? +(C.stress['t:' + t.id] || 0) : 0;
     return `<div class="ftrait">
-      <div class="tn"><button class="nmb" data-act="poolTrait" data-set="${set.id}" data-t="${t.id}" ${B ? 'disabled' : ''}>${esc(t.name || '—')}</button>
-        ${set.statements && !B && st.text && !st.challenged ? `<button class="linkbtn noprint" data-act="challenge" data-set="${set.id}" data-t="${t.id}" title="Act against the statement: triple this die, then it steps down">Challenge</button>` : ''}
+      <div class="tn"><button class="nmb" data-act="poolTrait" data-set="${esc(set.id)}" data-t="${esc(t.id)}" ${B ? 'disabled' : ''}>${esc(t.name || '—')}</button>
+        ${set.statements && !B && st.text && !st.challenged ? `<button class="linkbtn noprint" data-act="challenge" data-set="${esc(set.id)}" data-t="${esc(t.id)}" title="Act against the statement: triple this die, then it steps down">Challenge</button>` : ''}
         ${shaken && stress ? `<span class="tag" title="${esc(T(S, 'stress'))} on this trait">${esc(T(S, 'stress'))} ${dlabel(stress)}${stress > v ? ' · shaken' : ''}</span>` : ''}</div>
       <div class="ladder">${ladder(v, B)}</div>
-      ${set.statements ? `<div class="stm ${st.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(st.text || '')}${st.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${set.id}" data-t="${t.id}">Resolve</button>` : ''}</div>` : ''}
-      ${sp.length ? `<div class="specs">${sp.map(s => `<button class="chip click" data-act="poolSpec" data-id="${s.id}">${diceRow(Array(+s.count || 1).fill(+s.die || 6))}${esc(s.name)}</button>`).join('')}</div>` : ''}
+      ${set.statements ? `<div class="stm ${st.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(st.text || '')}${st.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-t="${esc(t.id)}">Resolve</button>` : ''}</div>` : ''}
+      ${sp.length ? `<div class="specs">${sp.map(s => `<button class="chip click" data-act="poolSpec" data-id="${esc(s.id)}">${diceRow(Array(+s.count || 1).fill(+s.die || 6))}${esc(s.name)}</button>`).join('')}</div>` : ''}
       ${set.sfx && (t.sfx || []).length ? t.sfx.map(x => sfxLine(x, B ? false : !!C.unlocks[x.id])).join('') : ''}</div>`;
   }).join('') || '<p class="small muted">No traits yet.</p>';
   return fsec(set.name, rows);
@@ -89,10 +89,10 @@ function fsetDist(S, C, set, B) {
 }
 function fsetOpen(S, C, set, B) {
   const list = (C.entries[set.id] || []).filter(e => B || (e.name || '').trim());
-  const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${set.id}" data-id="${e.id}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
-      ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${set.id}" data-id="${e.id}">Challenge</button>` : ''}</div>
+  const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
+      ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Challenge</button>` : ''}</div>
     <div class="ladder">${ladder(e.die, B)}</div>
-    ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${set.id}" data-id="${e.id}">Resolve</button>` : ''}</div>` : ''}
+    ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Resolve</button>` : ''}</div>` : ''}
     ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
   return fsec(set.name, inner);
 }
@@ -101,23 +101,23 @@ function fsetRes(S, C, set, B) {
   const typeName = { extra: 'Extra', location: 'Location', org: 'Organization', prop: 'Prop' };
   const inner = list.map(e => {
     const n = +e.count || 0, spent = +e.spent || 0;
-    const dice = Array.from({ length: B ? 3 : n }, (_, i) => `<button class="dbtn" data-act="poolRes" data-set="${set.id}" data-id="${e.id}" ${B || i >= n - spent ? 'disabled' : ''} aria-label="Use a resource die">${dieSvg(B ? 6 : e.die, B ? 'off' : (i < n - spent ? 'on' : 'hitch'))}</button>`).join('');
+    const dice = Array.from({ length: B ? 3 : n }, (_, i) => `<button class="dbtn" data-act="poolRes" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B || i >= n - spent ? 'disabled' : ''} aria-label="Use a resource die">${dieSvg(B ? 6 : e.die, B ? 'off' : (i < n - spent ? 'on' : 'hitch'))}</button>`).join('');
     return `<div class="ftrait"><div class="tn"><span class="nmb" style="cursor:default">${B ? '&nbsp;' : esc(e.name)}</span><span class="small muted">${B ? '' : esc(typeName[e.type] || '')}</span></div>
-      <div class="ladder">${dice}${!B && spent ? `<button class="linkbtn noprint" data-act="resRestore" data-set="${set.id}" data-id="${e.id}">Restore</button>` : ''}</div>
+      <div class="ladder">${dice}${!B && spent ? `<button class="linkbtn noprint" data-act="resRestore" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Restore</button>` : ''}</div>
       <div class="small muted">${B ? 'Tags:' : esc((e.tags || []).filter(Boolean).join(' · '))}</div></div>`;
   }).join('') || '<p class="small muted">None yet.</p>';
   return fsec(set.name, inner);
 }
 function fsetPS(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).map(ps => `<div class="fbox ${ps.shutdown ? 'ftrait shut' : ''}"><div class="row"><b class="k" style="font-size:17px;text-transform:uppercase">${B ? '&nbsp;' : esc(ps.name || 'Power set')}</b><span class="grow"></span>${ps.shutdown && !B ? `<span class="tag">shut down</span><button class="linkbtn noprint" data-act="psRestore" data-id="${ps.id}" data-set="${set.id}">Restore</button>` : ''}</div>
+  const inner = (C.entries[set.id] || []).map(ps => `<div class="fbox ${ps.shutdown ? 'ftrait shut' : ''}"><div class="row"><b class="k" style="font-size:17px;text-transform:uppercase">${B ? '&nbsp;' : esc(ps.name || 'Power set')}</b><span class="grow"></span>${ps.shutdown && !B ? `<span class="tag">shut down</span><button class="linkbtn noprint" data-act="psRestore" data-id="${esc(ps.id)}" data-set="${esc(set.id)}">Restore</button>` : ''}</div>
     ${!B && ps.desc ? `<div class="dd desc small">${esc(ps.desc)}</div>` : ''}
-    ${(ps.powers || []).map(pw => `<div class="ps-power"><button class="nmb" data-act="poolPower" data-set="${set.id}" data-ps="${ps.id}" data-id="${pw.id}" ${B || ps.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(pw.name || '—')}</button><span class="ladder" style="display:flex;gap:4px">${ladder(pw.die, B, { min: 6 })}</span></div>`).join('')}
+    ${(ps.powers || []).map(pw => `<div class="ps-power"><button class="nmb" data-act="poolPower" data-set="${esc(set.id)}" data-ps="${esc(ps.id)}" data-id="${esc(pw.id)}" ${B || ps.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(pw.name || '—')}</button><span class="ladder" style="display:flex;gap:4px">${ladder(pw.die, B, { min: 6 })}</span></div>`).join('')}
     <div class="fmini">${esc(T(S, 'sfx'))}</div>${(ps.sfx || []).map(x => sfxLine(x, true)).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}
-    <div class="fmini">${esc(T(S, 'limit'))}s</div>${(ps.limits || []).map((x, j) => sfxLine(x, true, !B && !ps.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${ps.id}" data-set="${set.id}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : '')).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}</div>`).join('');
+    <div class="fmini">${esc(T(S, 'limit'))}s</div>${(ps.limits || []).map((x, j) => sfxLine(x, true, !B && !ps.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${esc(ps.id)}" data-set="${esc(set.id)}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : '')).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetAb(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${set.id}" data-id="${a.id}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
+  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
     ${B ? '<div class="small muted">Effect:</div>' : `<div class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div>`}${!B && a.desc ? `<div class="desc small">${esc(a.desc)}</div>` : ''}
     ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
@@ -219,7 +219,7 @@ A.poolTrait = el => {
     else if (st) { addOpp({ die: st, label: `${T(S, 'stress')} on ${t.name}` }); toast(`${t.name} carries ${dlabel(st)} ${T(S, 'stress').toLowerCase()}: added to the opposition.`); }
   }
 };
-A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); for (let i = 0; i < (+s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
+A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
 A.poolDist = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: +d.die || 8, label: d.name, setKey: ds.id }); };
 A.poolHinder = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: 4, label: d.name + ' (Hinder)', setKey: ds.id, hinder: true }); };
 A.poolEntry = el => {
@@ -238,18 +238,20 @@ A.poolRes = el => {
 };
 A.resRestore = el => { const C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id); e.spent = 0; touch(C); render(); };
 A.challenge = el => {
+  if (POOL.own.some(i => i.challenge && i.challenge.set === el.dataset.set && i.challenge.t === el.dataset.t)) return toast('Already challenged in this pool.', 'bad');
   const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); const t = byId(set.traits, el.dataset.t);
   const v = +C.ratings[set.id][t.id]; if (!v) return;
   for (let i = 0; i < 3; i++) addPool({ die: v, label: t.name + ' (challenged)', setKey: i ? '' : set.id, challenge: { set: set.id, t: t.id } });
   toast(`${t.name} tripled. It steps down after the roll.`);
 };
 A.challengeEntry = el => {
+  if (POOL.own.some(i => i.challengeEntry && i.challengeEntry.id === el.dataset.id)) return toast('Already challenged in this pool.', 'bad');
   const S = curS(), C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id);
   if (!+e.die) return;
   for (let i = 0; i < 3; i++) addPool({ die: +e.die, label: e.name + ' (challenged)', setKey: i ? '' : el.dataset.set, challengeEntry: { set: el.dataset.set, id: e.id } });
   toast(`${e.name} tripled. It steps down after the roll.`);
 };
-A.ppBump = el => { const C = curC(); C.pp = Math.max(0, C.pp + (+el.dataset.n)); touch(C); render(); };
+A.ppBump = el => { const C = curC(); C.pp = clamp((+C.pp || 0) + (+el.dataset.n), 0, 99); touch(C); render(); };
 A.setStress = el => {
   const C = curC(); const k = el.dataset.k, d = +el.dataset.die; const box = el.dataset.kind === 'trauma' ? C.trauma : C.stress;
   box[k] = (+box[k] === d) ? 0 : d; touch(C); render();
@@ -262,7 +264,7 @@ A.lifeDmg = el => {
   const n = +el.dataset.n; const C = curC();
   promptBox(n > 0 ? 'Take damage' : 'Recover', n > 0 ? 'Damage (how much the attack beat the difficulty by)' : 'Life points recovered', '', v => { const x = Math.abs(parseInt(v, 10) || 0); C.life.dmg = Math.max(0, (+C.life.dmg || 0) + (n > 0 ? x : -x)); touch(C); render(); }, 'Apply');
 };
-A.heroBank = () => { const S = curS(), C = curC(); const d = +(DB.ui.heroAdd || 6); if (S.opt.heroOnePer && C.hero.includes(d)) return toast('You already have a d' + d + ' banked.', 'bad'); C.hero.push(d); C.hero.sort((a, b) => a - b); touch(C); render(); };
+A.heroBank = () => { const S = curS(), C = curC(); const die = bankHeroDie(S, C, +(DB.ui.heroAdd || 6)); if (!die) return toast('No room in the bank for that die.', 'bad'); touch(C); render(); };
 A.heroUse = el => { const C = curC(); POOL.heroQueue = POOL.heroQueue || []; const i = +el.dataset.i; DB.ui.tab = 'dice'; DB.ui.heroPick = i; render(); toast('Roll first, then add the hero die to your total.'); };
 A.newAsset = el => {
   const S = curS(), C = curC(); const pay = el.dataset.pay === '1';

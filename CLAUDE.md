@@ -67,4 +67,4 @@ python test/t1.py      # ... t7.py; each should end with "no errors"
 ## Conventions
 - Light "Handbook" theme and dark "Neon" theme, defined as CSS tokens. Dice are SVG via `dieSvg`.
 - Wrap every localStorage access in try/catch. The key is `primeforge.v1`.
-- Breakpoints are 1180, 960 and 600px. There must be no horizontal scroll at 390px.
+- Breakpoints are 1080, 860 and 600px (960px for the online grid). There must be no horizontal scroll at 390px.

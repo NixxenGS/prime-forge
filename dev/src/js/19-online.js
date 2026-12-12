@@ -125,7 +125,7 @@ function netConnect() {
 }
 function netWipeLocal() {   // the player app keeps nothing that isn't the signed-in account's
   Object.keys(NET.subs).forEach(netUnwatch);
-  DB.settings = {}; DB.chars = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = '';
+  DB.settings = {}; DB.chars = {}; DB.gm = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = ''; DB.net.name = ''; DB.net.email = ''; DB.net.codeDraft = ''; NET.pw = '';
   DB.ui.settingId = null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = 'home';
   NET.seen = {}; NET.sent = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }   // right away, not on the usual delay
@@ -152,7 +152,8 @@ async function netOnUser(changed) {
   Object.entries(tabs).forEach(([tid, t]) => {
     const role = t.role || 'player';
     if (APP_MODE !== 'play' && role !== 'gm') return;   // the GM app only runs your own campaigns; you play the others in the player app
-    if (!DB.net.tables[tid]) DB.net.tables[tid] = { role, settingId: null, name: t.name || 'Campaign', joined: now() };
+    if (!DB.net.tables[tid]) DB.net.tables[tid] = { role, settingId: null, name: t.name || 'Campaign', code: t.code || '', joined: now() };
+    else if (t.code && !DB.net.tables[tid].code) DB.net.tables[tid].code = t.code;
   });
   if (!doc.name && DB.net.name) NET.db.collection('users').doc(me).set({ name: DB.net.name }, { merge: true }).catch(() => { });
   Object.entries(DB.net.tables).forEach(([tid, T]) => { if (!T.gone) netWatch(tid); });
@@ -192,9 +193,10 @@ async function netSaveName() {
     toast('Name saved');
   } catch (e) { toast('Couldn\'t save your name: ' + (e.message || e), 'bad'); }
 }
-function netUserDoc(tid, role, name) {
+function netUserDoc(tid, role, name, code) {
   if (!NET.db) return;
-  NET.db.collection('users').doc(netUid()).set({ tables: { [tid]: { role, name: name || 'Campaign', at: Date.now() } } }, { merge: true }).catch(() => { });
+  const entry = { role, name: name || 'Campaign', at: Date.now() }; if (code) entry.code = code;
+  NET.db.collection('users').doc(netUid()).set({ tables: { [tid]: entry } }, { merge: true }).catch(() => { });
 }
 function netUserDocDrop(tid) {
   if (!NET.db || !NET.user) return;
@@ -214,7 +216,7 @@ function netWatch(tid) {
   u.push(ref.onSnapshot(s => netOnTable(tid, s), fail));
   const cq = T.role === 'gm' ? ref.collection('chars') : ref.collection('chars').where('hidden', '==', false);
   u.push(cq.onSnapshot(qs => netOnChars(tid, qs), fail));
-  u.push(ref.collection('members').onSnapshot(qs => { NET.members[tid] = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
+  u.push(ref.collection('members').onSnapshot(qs => { const gmUid = (NET.meta[tid] || {}).gm; NET.members[tid] = qs.docs.map(d => { const m = Object.assign({ uid: d.id }, d.data()); m.name = asStr(m.name).slice(0, 40); m.role = gmUid ? (m.uid === gmUid ? 'gm' : 'player') : (m.role === 'gm' ? 'gm' : 'player'); m.joined = asNum(m.joined, 0, 4102444800000, 0); return m; }).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
   u.push(ref.collection('rolls').orderBy('at', 'desc').limit(30).onSnapshot(qs => netOnRolls(tid, qs), fail));
   u.push(ref.collection('checks').orderBy('created', 'desc').limit(20).onSnapshot(qs => netOnChecks(tid, qs), fail));
   NET.subs[tid] = u;
@@ -230,6 +232,7 @@ function netTableGone(tid, why) {
   netUnwatch(tid); T.gone = why;
   const keep = APP_MODE === 'play' ? '' : ' Your copy stays in your vault.';
   toast(why === 'closed' ? `“${T.name}” was closed by the GM.${keep}` : why === 'removed' ? `You're no longer in “${T.name}”.${keep}` : `Firebase refused access to “${T.name}”. Check the security rules.`, 'bad');
+  if (why === 'closed' || why === 'removed') netUserDocDrop(tid);
   save(); netRender();
 }
 function netOnTable(tid, snap) {
@@ -246,7 +249,9 @@ function netOnTable(tid, snap) {
     const unsent = local && NET.sent[key] !== undefined && netJsonS(local) !== NET.sent[key];
     if (!(amGM && unsent && (local.updated || '') > (d.settingUpdated || ''))) {
       let s; try { s = JSON.parse(d.settingJson); } catch (e) { return; }
-      if (T.settingId) s.id = T.settingId;
+      if (!isObj(s)) return;
+      cleanDeep(s, 0);
+      if (T.settingId) s.id = T.settingId; else if (!safeId(s.id)) s.id = uid('s_');
       s.table = tid; s.lock = amGM ? null : { hash: '', at: now(), table: true };
       DB.settings[s.id] = normalizeSetting(s); T.settingId = s.id;
       Object.values(DB.chars).forEach(c => { if (c.settingId === s.id) normalizeChar(c, DB.settings[s.id]); });
@@ -267,19 +272,22 @@ function netOnChars(tid, qs) {
       delete NET.seen[key]; delete NET.sent[key]; return;
     }
     const d = ch.doc.data();
+    if (!safeId(id) || typeof d.json !== 'string' || d.json.length > 1000000) return;
     if (d.json === NET.seen[key]) return;
     const local = DB.chars[id];
     if (local && NET.sent[key] !== undefined && netJsonC(local) !== NET.sent[key] && (local.updated || '') > (d.updated || '')) return; // our newer edit goes out on the next scan
     let c; try { c = JSON.parse(d.json); } catch (e) { return; }
-    c.id = id; c.table = tid; c.owner = d.owner; c.ownerName = d.ownerName || ''; c.hidden = !!d.hidden;
-    const S = DB.settings[c.settingId] || DB.settings[T.settingId];
+    if (!isObj(c)) return;
+    cleanDeep(c, 0); cleanPortrait(c);
+    c.id = id; c.table = tid; c.owner = asStr(d.owner); c.ownerName = asStr(d.ownerName).slice(0, 60); c.hidden = !!d.hidden;
+    const S = DB.settings[T.settingId] || DB.settings[c.settingId];
     if (S) { c.settingId = S.id; normalizeChar(c, S); }
     DB.chars[id] = c; NET.seen[key] = d.json; NET.sent[key] = netJsonC(c); changed = true;
   });
   if (changed) { save(); netRender(); }
 }
 function netOnRolls(tid, qs) {
-  const list = qs.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  const list = qs.docs.map(d => { const r = Object.assign({ id: d.id }, d.data()); r.who = asStr(r.who).slice(0, 80); r.name = asStr(r.name).slice(0, 60); r.text = asStr(r.text).slice(0, 500); r.at = Math.min(asNum(r.at, 0, 4102444800000, 0), Date.now()); return r; });
   if (NET.rollInit[tid]) {
     qs.docChanges().forEach(ch => {
       if (ch.type !== 'added') return; const r = ch.doc.data();
@@ -307,9 +315,11 @@ const netScan = debounce(() => {
     if (T.role === 'gm' && S && S.table === tid) {
       const j = netJsonS(S), key = 's:' + tid;
       if (j !== NET.sent[key]) {
-        if (j.length > 900000) return toast('This setting is too big to share online.', 'bad');
+        if (new Blob([j]).size > 950000) toast('This setting is too big to share online.', 'bad');
+        else {
         NET.sent[key] = j; NET.seen[key] = j;
         ref.update({ settingJson: j, name: S.name || 'Untitled setting', settingUpdated: S.updated || '', at: Date.now() }).catch(e => netWriteErr(e, key, 'the setting'));
+        }
       }
     }
     Object.values(DB.chars).forEach(c => {
@@ -317,7 +327,7 @@ const netScan = debounce(() => {
       if (!c.owner) { c.owner = me; c.ownerName = DB.net.name || ''; }
       const j = netJsonC(c), key = 'c:' + c.id;
       if (j === NET.sent[key]) return;
-      if (j.length > 900000) { if (!NET.errShown[key]) { NET.errShown[key] = true; toast(`${c.name || 'A character'} is too big to share. Try a smaller portrait.`, 'bad'); } return; }
+      if (new Blob([j]).size > 950000) { if (!NET.errShown[key]) { NET.errShown[key] = true; toast(`${c.name || 'A character'} is too big to share. Try a smaller portrait.`, 'bad'); } return; }
       NET.sent[key] = j; NET.seen[key] = j;
       ref.collection('chars').doc(c.id).set({ owner: c.owner, ownerName: c.ownerName || '', name: c.name || '', hidden: !!c.hidden, json: j, updated: c.updated || '', by: me, at: Date.now() })
         .catch(e => netWriteErr(e, key, c.name || 'a character'));
@@ -358,14 +368,15 @@ document.addEventListener('input', e => { if (e.target && e.target.id === 'netPw
 /* ---------- campaign life cycle ---------- */
 async function netNewCode(tid, quiet) {
   const ref = tableRef(tid), me = netUid(), T = DB.net.tables[tid];
-  const old = (NET.meta[tid] || {}).code;
+  const old = (T && T.code) || (NET.meta[tid] || {}).code;
   for (let i = 0; i < 6; i++) {
     const code = netRand(6, CODE_AL);
     try {
       const s = await NET.db.collection('codes').doc(code).get();
       if (s.exists) continue;
       await NET.db.collection('codes').doc(code).set({ table: tid, gm: me, name: (T && T.name) || 'Campaign', at: Date.now() });
-      await ref.update({ code });
+      if (T) { T.code = code; netUserDoc(tid, 'gm', T.name, code); save(); }
+      ref.update({ code: firebase.firestore.FieldValue.delete() }).catch(() => { }); // scrub legacy copies; the code never lives on the table
       if (old && old !== code) NET.db.collection('codes').doc(old).delete().catch(() => { });
       if (!quiet) toast('New room code: ' + netCodeFmt(code) + '. The old one no longer works.');
       return code;
@@ -377,6 +388,8 @@ async function netCreateTable(S, bring) {
   if (!(await netConnect()) || !NET.user) return toast(NET.err || 'Sign in first', 'bad');
   if (!DB.net.name.trim()) DB.net.name = 'GM';
   const tid = netId(20), me = netUid(), ref = tableRef(tid);
+  const j0 = netJsonS(S);
+  if (new Blob([j0]).size > 950000) return toast('This setting is too big to share online. Try smaller portraits or fewer library entries.', 'bad');
   S.lock = null; S.table = tid; touch(S);
   const j = netJsonS(S);
   try {
@@ -414,12 +427,12 @@ async function netPeek(tid) {
   render();
 }
 async function netJoin(tid, name) {
-  name = (name || '').trim();
+  name = (name || '').trim().slice(0, 40);
   if (!name) return toast('Add your name so the GM knows who joined.', 'bad');
   if (!(await netConnect()) || !NET.user) return toast('Sign in first.', 'bad');
   const ref = tableRef(tid);
   let snap; try { snap = await ref.get(); } catch (e) { return toast('Couldn\'t read that campaign: ' + e.message, 'bad'); }
-  if (!snap.exists) return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
+  if (!snap.exists || snap.data().closed) return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
   const d = snap.data(), me = netUid(), role = d.gm === me ? 'gm' : 'player';
   try { await ref.collection('members').doc(me).set({ name, role, joined: Date.now() }); }
   catch (e) { return toast(d.open === false ? 'Your GM has closed this campaign to new players.' : 'Couldn\'t join: ' + (e.message || e), 'bad'); }
@@ -453,12 +466,13 @@ function netForget(tid, localOnly) {
 }
 async function netLeave(tid) {
   const T = DB.net.tables[tid];
-  if (!T.gone && NET.db) { try { await tableRef(tid).collection('members').doc(netUid()).delete(); } catch (e) { } }
+  if (!T.gone && NET.db) { try { await tableRef(tid).collection('members').doc(netUid()).delete(); } catch (e) { return toast('Couldn\'t leave: ' + (e.message || e), 'bad'); } }
   netForget(tid); toast(APP_MODE === 'play' ? 'You left the campaign.' : 'You left the campaign. Your copy stays in your vault.');
 }
 async function netClose(tid) {
   const ref = tableRef(tid); netUnwatch(tid);
-  const code = (NET.meta[tid] || {}).code;
+  const code = (DB.net.tables[tid] || {}).code || (NET.meta[tid] || {}).code;
+  let closedOk = true;
   try {
     await ref.update({ closed: true, open: false, at: Date.now() });
     if (code) await NET.db.collection('codes').doc(code).delete();
@@ -467,8 +481,8 @@ async function netClose(tid) {
       await Promise.all(qs.docs.map(d => d.ref.delete()));
     }
     await ref.delete();
-  } catch (e) { toast('Firebase didn\'t remove everything: ' + (e.message || e), 'bad'); }
-  netForget(tid); toast('Campaign closed. The setting and characters stay in your vault.');
+  } catch (e) { closedOk = false; toast('Firebase didn\'t remove everything: ' + (e.message || e) + ' The campaign is still in your list so you can try again.', 'bad'); netWatch(tid); render(); }
+  if (closedOk) { netForget(tid); toast('Campaign closed. The setting and characters stay in your vault.'); }
 }
 
 /* ---------- shared pieces of UI ---------- */
@@ -487,7 +501,7 @@ function netCharTag(c) {
 function netCharBanner(C) {
   if (!C || !netT(C)) return '';
   if (netReadOnly(C)) return `<div class="lockbanner"><div><b>${esc(C.name || 'This character')}</b> <span class="small">belongs to ${esc(C.ownerName || 'another player')}. You can look, but only they and the GM can change it.</span></div><button class="btn quiet small" data-act="dupChar">Make my own copy</button></div>`;
-  if (C.hidden) return `<div class="lockbanner"><div><b>Hidden from players.</b> <span class="small">Only you can see this character in the campaign.</span></div><button class="btn quiet small" data-act="netHide" data-id="${C.id}" data-v="0">Show to players</button></div>`;
+  if (C.hidden) return `<div class="lockbanner"><div><b>Hidden from players.</b> <span class="small">Only you can see this character in the campaign.</span></div><button class="btn quiet small" data-act="netHide" data-id="${esc(C.id)}" data-v="0">Show to players</button></div>`;
   return '';
 }
 function netLockBanner(S) {
@@ -500,7 +514,7 @@ function netRollFeed(S) {
   const list = NET.rolls[S.table] || [];
   return `<section class="sec" style="margin-top:22px"><div class="sec-head"><h2>Campaign rolls</h2>
       <label class="check"><input type="checkbox" class="bubble" ${DB.net.shareRolls ? 'checked' : ''} data-bind="N.shareRolls" data-re><span class="small">Share my rolls</span></label></div>
-    <ul class="loglist">${list.map(r => `<li><span class="muted small">${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> <b class="k">${esc(r.who || 'Loose dice')}</b>${r.name && r.name !== r.who ? ` <span class="small muted">(${esc(r.name)})</span>` : ''} ${esc(r.text)}</li>`).join('') || '<li class="muted">No rolls in this campaign yet.</li>'}</ul></section>`;
+    <ul class="loglist">${list.map(r => `<li><span class="muted small logtime">${esc(new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <b class="k">${esc(r.who || 'Loose dice')}</b>${r.name && r.name !== r.who ? ` <span class="small muted">(${esc(r.name)})</span>` : ''} ${esc(r.text)}</li>`).join('') || '<li class="muted">No rolls in this campaign yet.</li>'}</ul></section>`;
 }
 /* sign-in box used by both apps */
 function netAuthPanel(intro) {
@@ -553,7 +567,7 @@ VIEWS.online = () => {
   const list = tables.length ? tables.map(([tid, T]) => netTableCard(tid, T)).join('') : '<p class="small muted">None yet. Start one from a setting.</p>';
   const settings = Object.values(DB.settings).filter(s => !s.lock && !netT(s)).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const start = `<div class="panel"><div class="bar">Start a campaign</div><div class="in stack">
-      ${settings.length ? `<label class="fld"><span>Setting</span><select id="netPick" data-bind="N.pick">${settings.map(s => `<option value="${s.id}" ${s.id === netPickId(settings) ? 'selected' : ''}>${esc(s.name || 'Untitled')} (${plural(charsOf(s).length, 'character')})</option>`).join('')}</select></label>
+      ${settings.length ? `<label class="fld"><span>Setting</span><select id="netPick" data-bind="N.pick">${settings.map(s => `<option value="${esc(s.id)}" ${s.id === netPickId(settings) ? 'selected' : ''}>${esc(s.name || 'Untitled')} (${plural(charsOf(s).length, 'character')})</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" class="bubble" id="netBring" data-bind="N.bring" ${DB.net.bring === false ? '' : 'checked'}><span>Bring my characters for it</span></label>
       <div class="row"><button class="btn" data-act="netCreate">Put it online</button><span class="small muted grow">Players get a locked copy of the rules. Keep designing; they see your changes live.</span></div>`
       : '<p class="small muted">Create or unlock a setting in your vault first.</p>'}
@@ -575,7 +589,7 @@ function netSetupPanel() {
 function netTableCard(tid, T) {
   const S = DB.settings[T.settingId];
   const members = NET.members[tid] || [];
-  const meta = NET.meta[tid] || {};
+  const meta = Object.assign({}, NET.meta[tid] || {}); if (!meta.code && T.code) meta.code = T.code;
   const chars = S ? charsOf(S).filter(c => c.table === tid) : [];
   if (T.gone) return `<div class="card"><div class="row"><h3 class="grow" style="margin:0">${esc(T.name || 'Campaign')}</h3><span class="tag ink">${T.gone === 'closed' ? 'Closed' : T.gone === 'removed' ? 'Removed' : 'No access'}</span></div>
     <p class="small muted">The local copy of the setting and characters stays in your vault.</p><button class="btn quiet small" data-act="netForget" data-tid="${tid}">Remove from this list</button></div>`;
@@ -585,8 +599,8 @@ function netTableCard(tid, T) {
       <div class="row" style="gap:6px">${meta.code ? `<button class="btn small" data-act="netCopy" data-text="${esc(netPlayLink(meta.code))}">Copy join link</button>` : ''}<button class="btn ghost small" data-act="netCodeNew" data-tid="${tid}">${meta.code ? 'New code' : 'Make a code'}</button></div></div>
     <label class="check" style="margin-top:8px"><input type="checkbox" class="bubble" data-act-change="netOpen" data-tid="${tid}" ${meta.open === false ? '' : 'checked'}><span>Let new players join with the code</span></label>
     ${members.length ? `<ul class="netmembers">${members.map(m => `<li><b>${esc(m.name || 'Someone')}</b>${m.role === 'gm' ? ' <span class="tag">GM</span>' : ''}${m.uid === netUid() ? ' <span class="small muted">(you)</span>' : ''}
-      ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${m.uid}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
-    <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${S.id}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${S.id}" data-tab="designer">Design</button>` : ''}
+      ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${esc(m.uid)}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
+    <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="designer">Design</button>` : ''}
       <span class="grow"></span><button class="btn quiet small" data-act="netCloseAsk" data-tid="${tid}">Close campaign</button></div></div>`;
 }
 
@@ -632,7 +646,7 @@ A.netHandAsk = () => {
   const ms = NET.members[C.table] || [];
   closeModal();
   openModal('Hand to a player', `<p class="prose small">The player you pick can edit ${esc(C.name || 'this character')} from their own account. You can still edit it as GM.</p>
-    <label class="fld"><span>Player</span><select id="handTo">${ms.map(m => `<option value="${m.uid}" ${m.uid === C.owner ? 'selected' : ''}>${esc(m.name || 'Someone')}${m.role === 'gm' ? ' (GM)' : ''}</option>`).join('')}</select></label>`,
+    <label class="fld"><span>Player</span><select id="handTo">${ms.map(m => `<option value="${esc(m.uid)}" ${m.uid === C.owner ? 'selected' : ''}>${esc(m.name || 'Someone')}${m.role === 'gm' ? ' (GM)' : ''}</option>`).join('')}</select></label>`,
     { actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="handGo">Hand over</button>` });
   $('#handGo').onclick = () => { const m = ms.find(x => x.uid === $('#handTo').value); if (!m) return; C.owner = m.uid; C.ownerName = m.name || ''; if (m.role !== 'gm') { C.hidden = false; if (!C.player) C.player = m.name || ''; } touch(C); closeModal(); render(); toast(`${C.name || 'Character'} now belongs to ${m.name || 'them'}`); };
 };

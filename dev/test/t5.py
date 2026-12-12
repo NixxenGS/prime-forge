@@ -71,9 +71,9 @@ async def main():
             await gm.screenshot(path=str(OUT / '01-gm-signin.png'), full_page=True)
             await signup(gm, 'Nixxen', 'nixxen@example.com', 'firelord1')
             await gm.click('[data-act="netCreate"]'); await gm.click('#cfYes')
-            await until(gm, "Object.keys(DB.net.tables).length === 1 && Object.values(NET.meta).some(m => m.code)", 'campaign online with a code')
+            await until(gm, "Object.keys(DB.net.tables).length === 1 && Object.values(DB.net.tables).some(t => t.code)", 'campaign online with a code')
             tid = await gm.evaluate("Object.keys(DB.net.tables)[0]")
-            code = await gm.evaluate(f"NET.meta['{tid}'].code")
+            code = await gm.evaluate(f"DB.net.tables['{tid}'].code")
             assert re.fullmatch(r'[A-Z2-9]{6}', code), code
             await until(gm, "document.querySelector('.codebig') && document.querySelector('.codebig').textContent.includes('-')", 'code shown')
             await until(gm, "Object.values(DB.chars).some(c => c.name === 'Old Iroh' && c.table)", 'GM char brought')
@@ -174,7 +174,7 @@ async def main():
             await p3.click('[data-act="netJoinGo"]'); await p3.wait_for_timeout(600)
             assert await p3.evaluate("Object.keys(DB.net.tables).length") == 0
             await gm.evaluate(f"netNewCode('{tid}')")
-            await until(gm, f"NET.meta['{tid}'].code && NET.meta['{tid}'].code !== '{code}'", 'new code')
+            await until(gm, f"DB.net.tables['{tid}'].code && DB.net.tables['{tid}'].code !== '{code}'", 'new code')
             await p3.evaluate(f"DB.net.codeDraft = '{code}'; NET.joining = null; render()")
             await p3.click('[data-act="netCodeGo"]')
             await until(p3, "[...document.querySelectorAll('#toasts > *')].some(t => /No campaign has that room code/.test(t.textContent))", 'old code refused')

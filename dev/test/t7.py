@@ -79,9 +79,9 @@ async def main():
               DB.settings[s.id] = s; DB.ui.settingId = s.id; DB.ui.tab = 'online'; save(); render(); }""")
             await signup(gm, 'Nixxen', 'nixxen@example.com', 'firelord1')
             await gm.click('[data-act="netCreate"]'); await gm.click('#cfYes')
-            await until(gm, "Object.values(NET.meta).some(m => m.code)", 'campaign online')
+            await until(gm, "Object.values(DB.net.tables).some(t => t.code)", 'campaign online')
             tid = await gm.evaluate("Object.keys(DB.net.tables)[0]")
-            code = await gm.evaluate(f"NET.meta['{tid}'].code")
+            code = await gm.evaluate(f"DB.net.tables['{tid}'].code")
 
             sam = await mkpage(b, 'sam', port)
             await sam.goto(PLAY_URL + '#code=' + code)
@@ -193,7 +193,7 @@ async def main():
             await gm.click('[data-act="netLockIn"]')
             await until(lee, f"{latest('other')}.status === 'done'", 'other done on Lee side')
             w3 = await lee.evaluate(f"{latest('other')}.winner")
-            assert w3 == (None if l1 == g3 else 'player' if l1 > g3 else 'gm'), (l1, g3, w3)
+            assert w3 is None, (l1, g3, w3)  # 'other' rolls have no automatic winner (CLAUDE.md)
             await lee.screenshot(path=str(OUT / '04-lee-mobile.png'), full_page=True)
             sw = await lee.evaluate("document.documentElement.scrollWidth"); assert sw <= 390, f'horizontal scroll {sw}'
 

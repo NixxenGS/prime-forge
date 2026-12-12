@@ -8,7 +8,7 @@ VIEWS.rules = () => {
     if (set.kind === 'fixed' && set.traits.length) inner += `<table class="tbl" style="margin-top:6px"><tr><th>Trait</th><th>Covers</th></tr>${set.traits.map(t => `<tr><td class="k">${esc(t.name)}</td><td>${esc(t.desc)}${(t.sfx || []).length ? `<div class="small muted">${t.sfx.map(x => `<b>${esc(x.name)}:</b> ${esc(x.text)}`).join('<br>')}</div>` : ''}</td></tr>`).join('')}</table>`;
     if (g) inner += `<p class="small muted" style="margin-top:6px">${DICE.filter(d => g[d]).map(d => `${dlabel(d)} ${esc(g[d])}`).join(' · ')}</p>`;
     const mods = [];
-    if (set.statements) mods.push(TRAIT_MODS.statements); if (set.sfx && set.kind !== 'distinctions') mods.push(TRAIT_MODS.sfx); if (set.specialties) mods.push(TRAIT_MODS.specialties); if (set.split) mods.push(TRAIT_MODS.split); if (set.pyramid) mods.push(TRAIT_MODS.pyramid);
+    if (set.statements) mods.push(TRAIT_MODS.statements); if (set.sfx && set.kind !== 'distinctions') mods.push(TRAIT_MODS.sfx); if (set.specialties) { mods.push(TRAIT_MODS.specialties); if (S.spec.multiLevel) mods.push(TRAIT_MODS.multiLevel); } if (set.split) mods.push(TRAIT_MODS.split); if (set.pyramid) mods.push(TRAIT_MODS.pyramid);
     if (set.kind === 'distinctions') { if (S.dist.highlightSet) mods.push(TRAIT_MODS.highlight); }
     if (set.kind === 'powersets') mods.push(TRAIT_MODS.limits);
     if (mods.length) inner += mods.map(m => `<p class="small" style="margin:4px 0 0"><b class="k">${esc(m.name)}</b> ${refTag(m.ref)} ${esc(m.sum)}</p>`).join('');
@@ -42,7 +42,7 @@ VIEWS.rules = () => {
     <section class="sec"><div class="sec-head"><h2>Making a character</h2>${refTag('p.67')}</div><ol class="howto">${steps.map(s => `<li><div>${s}</div></li>`).join('')}</ol></section>
     <section class="sec"><div class="sec-head"><h2>Mods in play</h2>${refTag('p.248')}</div>${modsOn || '<p class="muted">Only the core rules.</p>'}</section>
     <section class="sec"><div class="sec-head"><h2>Core rules</h2></div><div class="rulegrid">${CORE_RULES.map(r => `<div class="rule"><h4><span>${esc(r.h)}</span>${refTag(r.ref)}</h4><p>${esc(r.t.replace(/plot point/g, pp))}</p></div>`).join('')}</div>
-    <h3 style="margin-top:18px">Difficulty</h3><table class="tbl" style="max-width:560px"><tr><th>Difficulty</th><th>Dice</th><th>Static</th></tr>${DIFFICULTY.map(d => `<tr><td class="k">${esc(d.name)}</td><td><span class="row" style="gap:3px">${diceRow(d.dice)}</span></td><td>${d.stat}</td></tr>`).join('')}</table></section>
+    <h3 style="margin-top:18px">Difficulty ${refTag('p.18')}</h3><table class="tbl" style="max-width:560px"><tr><th>Difficulty</th><th>Dice</th><th>Static</th></tr>${DIFFICULTY.map(d => `<tr><td class="k">${esc(d.name)}</td><td><span class="row" style="gap:3px">${diceRow(d.dice)}</span></td><td>${d.stat}</td></tr>`).join('')}</table></section>
     <p class="small muted">Page numbers refer to the Cortex Prime Game Handbook (2nd printing). Summaries are short paraphrases; the handbook has the full rules.</p>`;
 };
 function hlNames(S, d) { const hs = byId(S.sets, S.dist.highlightSet); if (!hs) return ''; const n = (d.hl || []).map(id => (byId(hs.traits, id) || {}).name).filter(Boolean); return n.length ? `<p class="small muted">Highlights: ${esc(n.join(', '))}</p>` : ''; }
@@ -67,6 +67,6 @@ function creationSteps(S) {
   if (S.sets.some(x => x.specialties)) payers.push('specialties');
   if (payers.length && +S.creation.pool) steps.push(`<b class="k">Spend ${S.creation.pool} ${esc(S.creation.poolName.toLowerCase())}</b> on ${esc(payers.join(', '))}.`);
   if (on(S, 'milestones')) steps.push(`<b class="k">Choose two milestones</b>, one shared with the group and one personal.`);
-  steps.push(`<b class="k">Start play</b> with ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())}.`);
+  const ppm = S.opt.ppMode || 'atleast'; steps.push(ppm === 'd4' ? `<b class="k">Start play</b> by rolling a d4 for ${esc(T(S, 'pps').toLowerCase())}.` : ppm === 'rolloff' ? `<b class="k">Start play</b> with a prime-set roll-off: highest total gets 3 ${esc(T(S, 'pps').toLowerCase())}, lowest 1, everyone else 2.` : ppm === 'add' ? `<b class="k">Start play</b> gaining ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())} on top of any left over.` : `<b class="k">Start play</b> with at least ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())} (unspent points carry over).`);
   return steps;
 }

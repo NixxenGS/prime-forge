@@ -35,12 +35,12 @@ VIEWS.gm = () => {
     <button class="btn ghost small" style="margin-top:8px" data-act="pushItem" data-path="G.crisis" data-item='${esc(JSON.stringify({ name: '', dice: [6, 6, 6] }))}'>Add crisis pool</button></div></div>`);
   if (on(S, 'turnOrder')) right.push(orderPanel(S, G, pcs));
   if (on(S, 'timed')) right.push(`<div class="panel"><div class="bar">Timed test</div><div class="in"><div class="row"><input class="grow" value="${esc(G.timed.name)}" placeholder="What's on the clock?" ${bindAttr('G.timed.name')}><span class="inline-num"><input type="number" value="${G.timed.beats}" ${bindAttr('G.timed.beats')} data-type="num" data-re style="width:60px"><span class="small">beats</span></span></div>
-    <div class="row" style="margin-top:8px;gap:5px">${Array.from({ length: +G.timed.beats || 0 }, (_, i) => `<button class="beat ${i < G.timed.used ? 'used' : ''}" data-act="beat" data-i="${i}" aria-label="Beat ${i + 1}"></button>`).join('')}<button class="linkbtn" data-act="setVal" data-path="G.timed.used" data-val="0" data-type="num">reset</button></div>
+    <div class="row" style="margin-top:8px;gap:5px">${Array.from({ length: clamp(+G.timed.beats || 0, 0, 30) }, (_, i) => `<button class="beat ${i < G.timed.used ? 'used' : ''}" data-act="beat" data-i="${i}" aria-label="Beat ${i + 1}"></button>`).join('')}<button class="linkbtn" data-act="setVal" data-path="G.timed.used" data-val="0" data-type="num">reset</button></div>
     <p class="small muted" style="margin:6px 0 0">Success costs 1 beat, failure 2, heroic success 0.</p></div></div>`);
-  right.push(`<div class="panel"><div class="bar">The party</div><div class="in">${pcs.map(c => `<div class="row" style="padding:5px 0;border-top:1px solid var(--line-2)"><button class="linkbtn grow" style="text-align:left" data-act="openChar" data-id="${c.id}">${esc(c.name || 'Unnamed')}</button>
+  right.push(`<div class="panel"><div class="bar">The party</div><div class="in">${pcs.map(c => `<div class="row" style="padding:5px 0;border-top:1px solid var(--line-2)"><button class="linkbtn grow" style="text-align:left" data-act="openChar" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>
       ${Object.entries(c.stress || {}).filter(([k, v]) => +v).map(([k, v]) => `<span class="tag ink" title="${esc(T(S, 'stress'))}">${esc(stressName(S, k))} ${dlabel(v)}</span>`).join('')}
       ${(c.temps || []).filter(t => t.type !== 'asset').length ? `<span class="tag ink">${c.temps.filter(t => t.type !== 'asset').length} compl.</span>` : ''}
-      <span class="row" style="gap:2px"><button class="icon-btn sm" data-act="pcPP" data-id="${c.id}" data-n="-1" aria-label="Take">−</button><b class="k">${c.pp}</b><button class="icon-btn sm" data-act="pcPP" data-id="${c.id}" data-n="1" aria-label="Give">+</button></span></div>`).join('') || '<span class="small muted">No characters yet.</span>'}</div></div>`);
+      <span class="row" style="gap:2px"><button class="icon-btn sm" data-act="pcPP" data-id="${esc(c.id)}" data-n="-1" aria-label="Take">−</button><b class="k">${esc(c.pp)}</b><button class="icon-btn sm" data-act="pcPP" data-id="${esc(c.id)}" data-n="1" aria-label="Give">+</button></span></div>`).join('') || '<span class="small muted">No characters yet.</span>'}</div></div>`);
   const scene = sceneBlock(S, G);
   return `<div class="pagehead"><div><h1>${esc(T(S, 'gm'))} table</h1><p class="lede">${esc(S.name)}: ${esc(T(S, 'gmc'))}s, the scene, and the pools you spend from.</p></div>
     <div class="acts"><button class="btn ghost" data-act="go" data-tab="dice">Open dice</button></div></div>
@@ -64,9 +64,9 @@ function gmcBlock(S, G, g, i) {
       ${g.type === 'major' || g.type === 'boss' || g.type === 'location' || g.type === 'faction' ? `<div><div class="lbl">${g.type === 'location' ? 'Scene distinctions' : esc(T(S, 'distinctions'))}</div>${g.dists.map((d, j) => `<div class="row" style="margin-top:3px"><input class="grow" value="${esc(d.name)}" placeholder="${esc(T(S, 'distinction'))}" ${bindAttr(`${p}.dists.${j}.name`)}><button class="icon-btn sm" data-act="delItem" data-path="${p}.dists" data-i="${j}" aria-label="Remove">✕</button></div>`).join('')}<button class="btn ghost small" style="margin-top:4px" data-act="pushItem" data-path="${p}.dists" data-item='${esc(JSON.stringify({ name: '' }))}'>Add</button></div>` : ''}
       <div><div class="lbl">${esc(T(S, 'sfx'))}</div>${sfxEditor(p + '.sfx', g.sfx, S)}</div>
       ${area(p + '.notes', g.notes, { rows: 1, ph: 'Notes' })}
-      <div class="row"><button class="btn small" data-act="openToggle" data-k="${g.id}">Done editing</button></div></div>`;
+      <div class="row"><button class="btn small" data-act="openToggle" data-k="${esc(g.id)}">Done editing</button></div></div>`;
   } else {
-    const mainDice = g.main && +g.main.count > 0 ? `<div class="row" style="gap:5px">${g.type === 'extra' ? oppBtn(g.main.die, g.main.name || g.name || 'Extra') : `<button class="chip click" data-act="gmcMain" data-i="${i}">${diceRow(Array(+g.main.count).fill(+g.main.die), 'doom')}${esc(g.main.name || 'Main trait')}</button>${g.type !== 'extra' ? `<button class="linkbtn" data-act="gmcKnock" data-i="${i}" title="Effect beat the ${g.type} die: remove one">knock off a die</button>` : ''}`}
+    const mainDice = g.main && +g.main.count > 0 ? `<div class="row" style="gap:5px">${g.type === 'extra' ? oppBtn(g.main.die, g.main.name || g.name || 'Extra') : `<button class="chip click" data-act="gmcMain" data-i="${i}">${diceRow(Array(clamp(+g.main.count || 0, 0, 12)).fill(+g.main.die), 'doom')}${esc(g.main.name || 'Main trait')}</button>${g.type !== 'extra' ? `<button class="linkbtn" data-act="gmcKnock" data-i="${i}" title="Effect beat the ${g.type} die: remove one">knock off a die</button>` : ''}`}
       ${g.scale && on(S, 'scale') ? `<span class="tag ink">scale ${dlabel(g.scale)}</span>` : ''}</div>` : (g.main ? `<span class="tag">Taken out</span>` : '');
     body = `${g.desc ? `<p class="desc small" style="margin:0 0 6px">${esc(g.desc)}</p>` : ''}${mainDice}
       ${g.traits.length ? `<div class="row" style="gap:5px;margin-top:6px">${g.traits.filter(t => t.name).map(t => oppBtn(t.die, t.name)).join('')}</div>` : ''}
@@ -78,7 +78,7 @@ function gmcBlock(S, G, g, i) {
   return `<div class="statblock ${g.active ? '' : 'inactive'}"><header><span class="tag ink">${esc(tname)}</span>
     ${edit ? `<input class="grow k" style="font-size:16px;text-transform:uppercase" value="${esc(g.name)}" placeholder="Name" ${bindAttr(p + '.name')}>` : `<span class="nm">${esc(g.name || (g.main && g.main.name) || 'Unnamed')}</span>`}
     <label class="check" title="In the current scene"><input type="checkbox" class="bubble" ${g.active ? 'checked' : ''} ${bindAttr(p + '.active')} data-re><span class="small">in scene</span></label>
-    ${edit ? '' : `<button class="btn quiet small" data-act="openToggle" data-k="${g.id}">Edit</button>`}
+    ${edit ? '' : `<button class="btn quiet small" data-act="openToggle" data-k="${esc(g.id)}">Edit</button>`}
     <button class="icon-btn sm" data-act="dupGMC" data-i="${i}" aria-label="Duplicate" title="Duplicate">⧉</button><button class="icon-btn sm" data-act="delItem" data-path="G.gmcs" data-i="${i}" data-confirm="Remove this ${esc(tname)}?" aria-label="Remove">✕</button></header><div class="bd">${body}</div></div>`;
 }
 function sceneBlock(S, G) {
@@ -98,7 +98,7 @@ function orderPanel(S, G, pcs) {
   if (mode === 'initiative') actors.sort((a, b) => (+(G.init[b.id] || 0)) - (+(G.init[a.id] || 0)));
   const label = { action: 'Action order', dramatic: 'Dramatic order', initiative: 'Initiative' }[mode];
   if (mode === 'dramatic') return `<div class="panel"><div class="bar">${label}</div><div class="in"><p class="small" style="margin:0">Whoever wants something leads: they start a contest and the other side tries to stop them. Vary the dramatic lead between contests. ${refTag('p.98')}</p></div></div>`;
-  return `<div class="panel"><div class="bar">${label} · round ${G.round || 1}</div><div class="in"><ul class="orderlist">${actors.map(a => `<li><input type="checkbox" class="bubble" ${acted.has(a.id) ? 'checked' : ''} data-act="actToggle" data-id="${a.id}" aria-label="${esc(a.name)} has acted"><span class="grow ${acted.has(a.id) ? 'acted' : ''} ${a.pc ? 'k' : ''}">${esc(a.name)}</span>
+  return `<div class="panel"><div class="bar">${label} · round ${G.round || 1}</div><div class="in"><ul class="orderlist">${actors.map(a => `<li><input type="checkbox" class="bubble" ${acted.has(a.id) ? 'checked' : ''} data-act="actToggle" data-id="${esc(a.id)}" aria-label="${esc(a.name)} has acted"><span class="grow ${acted.has(a.id) ? 'acted' : ''} ${a.pc ? 'k' : ''}">${esc(a.name)}</span>
       ${mode === 'initiative' ? `<input type="number" style="width:64px" value="${esc(G.init[a.id] || '')}" ${bindAttr('G.init.' + a.id)} data-type="num" data-re aria-label="Initiative">` : ''}</li>`).join('')}</ul>
     <div class="row" style="margin-top:8px"><button class="btn quiet small" data-act="nextRound">Next round</button></div>
     <p class="small muted" style="margin:6px 0 0">${mode === 'action' ? 'Whoever acts picks who goes next; the last to act picks who leads the next round.' : 'Highest goes first.'}</p></div></div>`;
@@ -107,7 +107,7 @@ A.addGMC = el => { const S = curS(), G = curG(); const g = newGMC(el.dataset.typ
 A.dupGMC = el => { const G = curG(); const g = clone(G.gmcs[+el.dataset.i]); g.id = uid('g_'); g.name = (g.name || '') + ' 2'; G.gmcs.splice(+el.dataset.i + 1, 0, g); save(); render(); };
 A.gmcOpp = el => { addOpp({ die: +el.dataset.die, label: el.dataset.label }); toast(`${el.dataset.label} added to the opposition`); };
 A.gmcHinder = el => { const G = curG(); addOpp({ die: 4, label: el.dataset.label + ' (d4)' }); G.bank++; save(); toast('d4 added; +1 to the bank'); };
-A.gmcMain = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; for (let k = 0; k < +g.main.count; k++) addOpp({ die: +g.main.die, label: g.main.name || g.name }); if (g.scale) addOpp({ die: +g.scale, label: 'Scale' }); toast('Added to the opposition'); };
+A.gmcMain = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; for (let k = 0; k < Math.min(12, +g.main.count || 0); k++) addOpp({ die: +g.main.die, label: g.main.name || g.name }); if (g.scale) addOpp({ die: +g.scale, label: 'Scale' }); toast('Added to the opposition'); };
 A.gmcKnock = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; g.main.count = Math.max(0, +g.main.count - 1); save(); render(); toast(g.main.count ? `${g.name || g.main.name}: ${g.main.count} dice left` : `${g.name || g.main.name} is taken out`); };
 A.gmcAddComp = el => { const S = curS(), G = curG(); const g = G.gmcs[+el.dataset.i]; promptBox('Complication on ' + (g.name || 'GMC'), 'Name (starts at d6)', '', n => { g.comps.push({ name: n || T(S, 'complication'), die: 6 }); save(); render(); }, 'Add'); };
 A.gmcComp = el => { const G = curG(); const c = G.gmcs[+el.dataset.i].comps[+el.dataset.j]; const d = stepUp(c.die); if (d > 12) toast('Stepped past d12: taken out!', 'bad'); c.die = Math.min(12, d); save(); render(); };
@@ -135,7 +135,7 @@ A.doomRoll = () => { POOL.useDoom = true; DB.ui.oppMode = 'dice'; DB.ui.tab = 'd
 A.crisisAdd = el => { const G = curG(); G.crisis[+el.dataset.i].dice.push(+el.dataset.die); save(); render(); };
 A.crisisDie = el => { const G = curG(); const c = G.crisis[+el.dataset.i]; const j = +el.dataset.j; const d = stepDown(c.dice[j]); if (!d) c.dice.splice(j, 1); else c.dice[j] = d; save(); render(); };
 A.crisisRoll = el => { const G = curG(); const c = G.crisis[+el.dataset.i]; POOL.oppBase = []; POOL.useDoom = false; POOL.opp = c.dice.map(d => ({ id: uid('po_'), die: d, label: c.name || 'Crisis' })); DB.ui.oppMode = 'dice'; DB.ui.tab = 'dice'; A.rollOpp(); };
-A.pcPP = el => { const c = DB.chars[el.dataset.id]; c.pp = Math.max(0, c.pp + (+el.dataset.n)); touch(c); render(); };
+A.pcPP = el => { const c = DB.chars[el.dataset.id]; if (!c) return; c.pp = clamp((+c.pp || 0) + (+el.dataset.n), 0, 99); touch(c); render(); };
 A.actToggle = el => { const G = curG(); const i = G.order.indexOf(el.dataset.id); if (i >= 0) G.order.splice(i, 1); else G.order.push(el.dataset.id); save(); render(); };
 A.nextRound = () => { const G = curG(); G.order = []; G.round = (G.round || 1) + 1; save(); render(); };
 A.beat = el => { const G = curG(); const i = +el.dataset.i; G.timed.used = G.timed.used === i + 1 ? i : i + 1; save(); render(); };

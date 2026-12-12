@@ -11,7 +11,7 @@ function renderPlayBar(S, tabs, dark) {
       <option value="" ${S ? '' : 'selected'}>Your campaigns</option>
       ${camps.map(T => `<option value="${T.settingId}" ${S && S.id === T.settingId ? 'selected' : ''}>${esc(T.name || 'Campaign')}</option>`).join('')}
     </select></label>` : ''}
-    <nav class="tabs" aria-label="Sections">${tabs.length > 1 ? tabs.map(t => `<button class="tab" data-act="go" data-tab="${t.id}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('') : ''}</nav>
+    <nav class="tabs" aria-label="Sections">${tabs.length > 1 ? tabs.map(t => `<button class="tab" data-act="go" data-tab="${esc(t.id)}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('') : ''}</nav>
     <div class="bar-right">${netAskPill()}${netBadge()}
       <button class="icon-btn" data-act="toggleTheme" title="Switch to ${dark ? 'Handbook (light)' : 'Neon (dark)'} theme" aria-label="Switch theme">${dark ? '☀' : '☾'}</button>
     </div></div>`;
@@ -50,7 +50,7 @@ function playCard(tid, T, me) {
   const members = (NET.members[tid] || []).filter(m => m.role !== 'gm');
   return `<div class="card playcard"><button class="ccard" style="border:0;padding:0;box-shadow:none;width:100%;text-align:left" data-act="netOpenC" data-tid="${tid}">
       <div class="grow"><div class="nm">${esc(T.name || 'Campaign')}</div><div class="cn">Run by ${esc(T.gmName || 'your GM')}${S && S.tagline ? ' · ' + esc(S.tagline) : ''}</div></div></button>
-    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${mine.length ? mine.map(c => `<button class="tag ok" data-act="netOpenChar" data-tid="${tid}" data-id="${c.id}" style="cursor:pointer;border:0">${esc(c.name || 'Unnamed')}</button>`).join('') : `<span class="small muted">${S ? 'No character yet' : 'Loading…'}</span>`}
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${mine.length ? mine.map(c => `<button class="tag ok" data-act="netOpenChar" data-tid="${tid}" data-id="${esc(c.id)}" style="cursor:pointer;border:0">${esc(c.name || 'Unnamed')}</button>`).join('') : `<span class="small muted">${S ? 'No character yet' : 'Loading…'}</span>`}
       <span class="grow"></span>${members.length ? `<span class="small muted">${plural(members.length, 'player')}</span>` : ''}</div>
     <div class="row" style="margin-top:10px"><button class="btn small" data-act="netOpenC" data-tid="${tid}" ${S ? '' : 'disabled'}>Play</button></div></div>`;
 }

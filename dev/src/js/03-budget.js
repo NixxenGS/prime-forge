@@ -61,6 +61,7 @@ function budget(S, c) {
           const b = idx(B(t, i)), v = idx(R(t)), free = Math.min(hl[t.id] || 0, Math.max(0, idx(cap) - b));
           spent += Math.max(0, v - b - free);
           if (v < b + free && free) g.warns.push(`${t.name}: highlight step not applied yet (should be at least ${dlabel(dieAt(b + free))}).`);
+          if (!R(t)) g.warns.push(`${t.name || 'A trait'} has no rating.`);
           if (R(t) > cap) g.warns.push(`${t.name} is above the starting cap of d${cap}.`);
           if (set.split && R(t) > 6) g.warns.push(`${t.name}: with the skill/specialty split, ratings above d6 must be specialties.`);
         });
@@ -80,15 +81,15 @@ function budget(S, c) {
     } else if (set.kind === 'open') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
       const cap = +cr.cap || 12;
-      if (cr.mode === 'peaks') g.rows.push(peaksCheck(list.map(e => +e.die), cr));
+      if (cr.mode === 'peaks') g.rows.push(peaksCheck(list.map(e => dieAt(idx(e.die) - (hl[e.id] || 0))), cr));
       else if (cr.mode === 'count') g.rows.push(mkRow('Entries', list.length, +cr.count || 0));
       else if (cr.mode === 'pool') {
         let cost = 0;
-        list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6)); });
+        list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6) - (hl[e.id] || 0)); });
         payPool(set.name, cost);
         g.rows.push({ label: 'Paid from ' + S.creation.poolName.toLowerCase(), have: cost, need: '', state: 'info', text: true });
       }
-      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
+      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
       if (set.statements) { const n = list.filter(e => (e.statement || '').trim()).length; if (list.length && n < list.length) g.rows.push(mkRow('Statements written', n, list.length)); }
     } else if (set.kind === 'resources') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
@@ -97,6 +98,8 @@ function budget(S, c) {
         const k = 1 + Math.max(0, (+e.count || 2) - 2) + Math.max(0, idx(e.die) - idx(6));
         cost += k;
         if (k > 2) g.warns.push(`${e.name}: more than 2 points in one resource isn't recommended.`);
+        if ((+e.count || 0) < 2) g.warns.push(`${e.name}: a resource starts as two dice.`);
+        if (+e.die && +e.die < 6) g.warns.push(`${e.name}: resource dice start at d6.`);
         if ((e.tags || []).filter(x => x.trim()).length < 2) g.warns.push(`${e.name}: give it two tags.`);
       });
       payPool(set.name, cost);
@@ -108,7 +111,7 @@ function budget(S, c) {
       list.forEach(ps => {
         if ((ps.sfx || []).length < (+cr.sfxPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.sfxPerSet} SFX.`);
         if ((ps.limits || []).length < (+cr.limitsPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.limitsPerSet} limit${cr.limitsPerSet > 1 ? 's' : ''}.`);
-        (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
+        (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1 - (hl[p.id] || 0)); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
       });
       const baseline = list.length ? (list.length + 1) * 2 : 0;
       g.rows.push(mkRow('Power steps (d8 = 2)', value, baseline, 'atmost', 'Free: d8 powers equal to sets + 1. Extra steps use creation points.'));

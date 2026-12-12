@@ -1,6 +1,6 @@
 /* ============ Catalog: trait-set flavors, the Big Menu of Mods, reference text ============ */
 
-/* Rating guides (short paraphrases) */
+/* Rating guides (short paraphrases; roles/reputations/signature-asset labels are house wording) */
 const GUIDES = {
   attributes: { 4: 'Poor', 6: 'Typical', 8: 'Excellent', 10: 'Remarkable', 12: 'Incredible' },
   skills: { 4: 'Untrained', 6: 'Competent', 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
@@ -10,7 +10,7 @@ const GUIDES = {
   relationships: { 4: 'No real feeling', 6: 'Matters, like many do', 8: 'Invested', 10: 'Matters more than most', 12: 'Nobody matters more' },
   reputations: { 4: 'Unknown', 6: 'Known locally', 8: 'Well known', 10: 'Famous or infamous', 12: 'A household name' },
   powers: { 6: 'Minor', 8: 'Enhanced', 10: 'Superhuman', 12: 'Godlike' },
-  specialties: { 6: 'Trained', 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
+  specialties: { 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
   sigassets: { 6: 'Useful', 8: 'Reliable', 10: 'Exceptional', 12: 'Legendary' }
 };
 
@@ -45,7 +45,7 @@ const FLAVORS = {
     create: { mode: 'pool', startDie: 6, entryCost: 1, cap: 8 } },
   specialties: { label: 'Specialties', ref: 'p.59', kind: 'open', prime: false, guide: 'specialties',
     blurb: 'Narrow areas of focus that stand on their own (no parent skill). If you lack one, you simply roll nothing for it.',
-    create: { mode: 'pool', startDie: 8, entryCost: 1, cap: 10 } },
+    create: { mode: 'pool', startDie: 8, entryCost: 1, cap: 12 } },
   resources: { label: 'Resources', ref: 'p.56', kind: 'resources', prime: false,
     blurb: 'Extras, locations, orgs and props the character can draw on. Rated as several dice that get spent and recover later.',
     create: { mode: 'pool' } },
@@ -89,30 +89,30 @@ const MOD_CATS = [
 ];
 const MODS = [
   // dice
-  { id: 'heroDice', cat: 'dice', name: 'Hero dice', ref: 'p.30', sum: 'A heroic success lets you bank a die the size of the highest-rolling die in the opposing pool. Later, spend a plot point to roll it and add it to a total, even after the opposition has rolled.',
-    opts: [{ k: 'heroAsPP', label: 'Hero dice as plot points (p.31): add before rolling for free, or spend one in place of a plot point' }, { k: 'heroAsEffect', label: 'Hero dice as effect dice (p.31): spend a plot point to swap a banked die in as your effect die' }, { k: 'heroOnePer', label: 'Only one banked hero die of each size' }] },
+  { id: 'heroDice', cat: 'dice', name: 'Hero dice', ref: 'p.30', sum: 'A heroic success still steps up your effect die, and also lets you bank a die the size of the highest-rolling die in the opposing pool. Later, spend a plot point to roll it and add it to a total, even after the opposition has rolled. A GM heroic success can remove one of your banked dice.',
+    opts: [{ k: 'heroAsPP', label: 'Hero dice as plot points (p.31): if you have no plot points, add one before rolling for free, or spend one in place of a plot point' }, { k: 'heroAsEffect', label: 'Hero dice as effect dice (p.31): spend a plot point to swap a banked die in as your effect die' }, { k: 'heroOnePer', label: 'Only one banked hero die of each size' }] },
   { id: 'addAll', cat: 'dice', name: 'Add all the dice', ref: 'p.25', sum: 'Every die that isn\'t a hitch counts toward the total. Pair it with No effect dice or Reroll for effect, since no die is left over.' },
-  { id: 'noEffect', cat: 'dice', name: 'No effect dice', ref: 'p.25', sum: 'Rolls are simply pass or fail. Assets and complications from a roll start at d6 and step up with heroic successes.' },
+  { id: 'noEffect', cat: 'dice', name: 'No effect dice', ref: 'p.25', sum: 'Rolls are simply pass or fail. Assets and complications from a roll start at d6 and step up with heroic successes; in high stakes the loser is taken out unless they spend a plot point.' },
   { id: 'rerollEffect', cat: 'dice', name: 'Reroll for effect', ref: 'p.25', sum: 'Once the total is set, roll the pool again; the die that comes up highest is the effect die.' },
   { id: 'staticDiff', cat: 'dice', name: 'Static difficulty', ref: 'p.25', sum: 'Tests use fixed target numbers (Very easy 3, Easy 7, Challenging 11, Hard 15, Very hard 19) plus any rolled complication dice. Contests still roll.' },
   { id: 'scale', cat: 'dice', name: 'Advantage of scale', ref: 'p.99', sum: 'When one side vastly outclasses the other, it adds a d8 scale die and keeps one extra result in its total.',
     opts: [{ k: 'multiScale', label: 'Multi-level scale (p.100): scale dice from d4 to d12, which can be split into several smaller dice' }] },
-  { id: 'vehicles', cat: 'dice', name: 'Vehicles', ref: 'p.216', sum: 'Vehicles get small files of their own: vehicle attributes, a distinction, signature assets, SFX and a scale die.' },
+  { id: 'vehicles', cat: 'dice', name: 'Vehicles', ref: 'p.216', sum: 'Vehicles get small files of their own: vehicle attributes, three distinctions (model, history, customization), signature assets and SFX.' },
   // conflict
   { id: 'tests', cat: 'conflict', name: 'Tests', ref: 'p.18', always: true, sum: 'The GM rolls difficulty first; the player has to roll higher. A tie goes to the difficulty.' },
   { id: 'contests', cat: 'conflict', name: 'Contests', ref: 'p.19', on: true, sum: 'The initiator rolls first and sets the number to beat. Sides trade rolls until one fails or gives in; giving in after rolling earns a plot point.' },
   { id: 'actionBased', cat: 'conflict', name: 'Action-based resolution', ref: 'p.24', sum: 'Every roll is an action met by a single reaction (a defender\'s roll or difficulty dice). The reaction has to exceed the action to stop it.' },
-  { id: 'groupContests', cat: 'conflict', name: 'Group contests', ref: 'p.23', sum: 'A free-for-all over a prize. Anyone can join; the highest roll wins; anyone who stays in and fails to beat the total takes a complication.' },
-  { id: 'interfering', cat: 'conflict', name: 'Interfering in a contest', ref: 'p.23', on: true, sum: 'Spend a plot point to cut into someone else\'s contest. Beat the current total and it stops; fall short and the winner hands you a complication.' },
+  { id: 'groupContests', cat: 'conflict', name: 'Group contests', ref: 'p.23', sum: 'A free-for-all over a prize. Anyone can join; the highest roll wins; anyone who stays in after their entry roll and fails to beat the total takes a complication. Giving in is still an option.' },
+  { id: 'interfering', cat: 'conflict', name: 'Interfering in a contest', ref: 'p.23', on: true, sum: 'Spend a plot point to cut into someone else\'s contest, once both sides have rolled. Beat the current total and it stops, unless both sides each give you a plot point to start it again; fall short and the winner hands you a complication.' },
   { id: 'doom', cat: 'conflict', name: 'Doom pool', ref: 'p.32', sum: 'The GM\'s plot points become a pool of dice. It sets difficulty, grows when players roll hitches, and is spent on twists like new complications or extra GMCs.',
     opts: [{ k: 'limitedDoom', label: 'Limited doom pool: difficulty uses normal difficulty dice; doom dice only add to them' }, { k: 'doomName', label: 'Pool name', type: 'text', def: 'Doom pool' }] },
-  { id: 'crisis', cat: 'conflict', name: 'Crisis pools', ref: 'p.33', sum: 'Each local threat (a fire, a runaway train) is its own small dice pool. Beat it and use a larger effect die to knock one of its dice out.' },
+  { id: 'crisis', cat: 'conflict', name: 'Crisis pools', ref: 'p.33', sum: 'Each local threat (a fire, a runaway train) is its own small dice pool. Beat it with a larger effect die to knock one of its dice out; an effect die the same size or smaller steps a crisis die down instead.' },
   { id: 'gangingUp', cat: 'conflict', name: 'Ganging up', ref: 'p.100', sum: 'Each extra opponent adds one die to the opposition. A winner can knock away one supporting die smaller than their effect die.' },
-  { id: 'recovery', cat: 'conflict', name: 'Recovery tests', ref: 'p.37', on: true, sum: 'Roll against the complication or stress die plus difficulty dice to step it down or clear it.' },
+  { id: 'recovery', cat: 'conflict', name: 'Recovery tests', ref: 'p.37', on: true, sum: 'Roll against the complication or stress die plus d8d8 difficulty to step it down or clear it.' },
   { id: 'testAssets', cat: 'conflict', name: 'Test-created assets', ref: 'p.35', on: true, sum: 'Make a test to build an asset bigger than d6. The effect die sets its size, capped by the difficulty dice the GM picked.' },
   { id: 'timed', cat: 'conflict', name: 'Timed tests', ref: 'p.101', sum: 'A countdown measured in beats. Each roll costs a beat, a failure costs two, a heroic success costs none.' },
   { id: 'turnOrder', cat: 'conflict', name: 'Turn order', ref: 'p.98', sum: 'How scenes decide who acts next.',
-    opts: [{ k: 'turnMode', label: 'Method', type: 'select', choices: [['dramatic', 'Dramatic order: whoever wants something starts a contest (p.98)'], ['action', 'Action order: each actor hands off to the next (p.98)'], ['initiative', 'Taking initiative: roll or rate, highest goes first (p.99)']], def: 'action' }] },
+    opts: [{ k: 'turnMode', label: 'Method', type: 'select', choices: [['dramatic', 'Dramatic order: whoever wants something starts a contest (p.98)'], ['action', 'Action order: each actor hands off to the next (p.98)'], ['initiative', 'Taking initiative: roll or rate, highest goes first (p.99)']], def: 'dramatic' }] },
   // harm
   { id: 'complications', cat: 'harm', name: 'Complications', ref: 'p.36', on: true, sum: 'Lasting problems rated d4–d12 that join the opposition\'s pool. Stepped past d12, they take the character out. A d4 one goes in your own pool and earns a plot point.' },
   { id: 'stress', cat: 'harm', name: 'Stress', ref: 'p.39', sum: 'Harm is tracked as stress dice on named tracks. New stress that is equal or smaller steps the track up; bigger stress replaces it. Past d12 you\'re stressed out of the scene.',
@@ -124,7 +124,7 @@ const MODS = [
     opts: [{ k: 'ppStart', label: 'Start each session with', type: 'num', def: 1 }, { k: 'ppMode', label: 'Rule', type: 'select', choices: [['atleast', 'At least this many (unspent points carry over)'], ['add', 'Gain this many on top of what\'s left'], ['d4', 'Roll a d4 for your start'], ['rolloff', 'Prime-set roll-off: highest gets 3, lowest 1, others 2']], def: 'atleast' }] },
   { id: 'noBank', cat: 'pp', name: 'No bank', ref: 'p.29', sum: 'The GM has no private bank. When the GM spends a plot point against a player, it goes to that player.' },
   // growth
-  { id: 'sessionRecords', cat: 'growth', name: 'Session records', ref: 'p.82', sum: 'Note each session\'s name on the file. Call back to one once a session for a free plot-point effect, or spend sessions to train permanent upgrades.' },
+  { id: 'sessionRecords', cat: 'growth', name: 'Session records', ref: 'p.82', sum: 'Note each session\'s name on the file. Call back to each recorded session once per session for a free plot-point effect, or spend sessions to train permanent upgrades.' },
   { id: 'growth', cat: 'growth', name: 'Growth pool', ref: 'p.83', sum: 'Challenging trait statements and recovering with help add dice to a growth pool, rolled in end-of-session tag scenes to step traits up.' },
   { id: 'milestones', cat: 'growth', name: 'Milestones & XP', ref: 'p.84', sum: 'Two milestones per character, each paying 1, 3 or 10 XP. Spend XP on unlockables between scenes.' },
   // gm
@@ -145,7 +145,7 @@ const METHODS = {
   pathways: { name: 'Pathways', ref: 'p.73', sum: 'Build the group together over several stages, adding people, places and situations to a shared map while traits grow stage by stage.' }
 };
 
-/* Default pathways table (p.75) */
+/* Default pathways table (p.76) */
 const PATHWAY_TABLE = [
   { name: 'Origin', type: 'major', opts: 'Rich, Ordinary, Gifted, Strange, Alien' },
   { name: 'Youth', type: 'standard', opts: 'Jock, Average, Geek, Outsider, Paragon' },
@@ -218,15 +218,15 @@ const TERM_LABELS = {
 /* Core rules quick reference (paraphrased; page refs to the 2nd printing) */
 const CORE_RULES = [
   { h: 'Dice and steps', ref: 'p.16', t: 'Every trait has a die rating from d4 to d12. Stepping up swaps it for the next size; stepping down swaps it for the previous one. A d4 stepped down is gone.' },
-  { h: 'Building a pool', ref: 'p.26', t: 'Take one trait from each trait set that applies, including a distinction, plus any assets that help. Each additional trait from a set you already used costs a plot point.' },
+  { h: 'Building a pool', ref: 'p.17, 26', t: 'Take one trait from each trait set that applies, including a distinction, plus any assets that help. Each additional trait from a set you already used costs a plot point.' },
   { h: 'Rolling', ref: 'p.16–17', t: 'Roll the pool. Any 1 is a hitch: it doesn\'t count and can\'t be your effect die. Add two dice for your total, then choose one remaining die as your effect die. Only its size matters. If nothing is left, your effect die is a d4.' },
-  { h: 'Hitches and botches', ref: 'p.17', t: 'The GM can hand you a plot point to turn a hitch into a d6 complication, stepped up once for each extra hitch. All 1s is a botch: the GM gets that complication for free.' },
+  { h: 'Hitches and botches', ref: 'p.17, 28', t: 'The GM can hand you a plot point to turn a hitch into a d6 complication, stepped up once for each extra hitch. All 1s is a botch: the GM gets that complication for free.' },
   { h: 'Tests', ref: 'p.18', t: 'The GM rolls difficulty dice (Very easy d4d4, Easy d6d6, Challenging d8d8, Hard d10d10, Very hard d12d12) plus any GMC or scene traits. Beat the total to succeed; a tie fails.' },
   { h: 'Contests', ref: 'p.19', t: 'The initiator rolls first. The other side must beat that total, then the initiator must beat theirs, and so on. Giving in after you\'ve rolled earns a plot point; failing lets the winner decide how you lose.' },
   { h: 'Heroic success', ref: 'p.20', t: 'Beat the opposing total by 5 or more and the effect die steps up once for every 5 points.' },
-  { h: 'Effect dice in contests', ref: 'p.21', t: 'In a high-stakes scene, a winner whose effect die is bigger than the loser\'s takes them out (they can spend a plot point to take a complication instead). Otherwise the loser takes a complication the size of the effect die, stepped down if their own effect die was as big or bigger.' },
+  { h: 'Effect dice in contests', ref: 'p.21', t: 'High stakes: if your effect die is bigger, the loser is taken out unless they spend a plot point to take a complication the size of your effect die; if theirs is as big or bigger, they just take that complication. Otherwise, the loser takes a complication the size of your effect die, stepped down one if their effect die was as big or bigger.' },
   { h: 'Earning plot points', ref: 'p.28', t: 'When the GM activates your hitch; when you give in during a contest; when you use a distinction as a d4 (Hinder); when you include a d4 complication or stress in your own pool; from SFX; and for great moments at the table.' },
-  { h: 'Spending plot points', ref: 'p.28–29', t: 'Add another trait from a set you already used; keep one more die in your total; keep an extra effect die; create a d6 asset for the scene (a second point keeps it for the session); activate an SFX; stay in the fight by taking a complication; step something with a GM opportunity (a 1 the GM rolled).' },
+  { h: 'Spending plot points', ref: 'p.28–29', t: 'Add another trait from a set you already used; keep one more die in your total; keep an extra effect die; create a d6 asset for the scene (a second point keeps it for the session) or a d6 relationship for the session; activate an SFX; interfere in a contest; roll a banked hero die; stay in the fight by taking a complication; spend on a GM opportunity (a 1 they rolled) to step down a complication or step up an asset. Points earned from a roll can\'t be spent on that same roll.' },
   { h: 'Assets', ref: 'p.34', t: 'Temporary helpful traits. Usable by whoever created them unless given away or opened to everyone for another plot point. They fade at the end of the scene unless kept.' }
 ];
 

@@ -22,14 +22,14 @@ VIEWS.vault = () => {
     return `<article class="scard"><div class="top">${emblem(s)}<div class="grow"><h3>${esc(s.name || 'Untitled setting')}</h3>${s.tagline ? `<div class="tl">${esc(s.tagline)}</div>` : ''}</div></div>
       <div class="meta">${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? '<span class="tag ok">Online table</span>' : s.lock ? '<span class="tag">Player pack</span>' : ''}<span class="tag ink">${plural(n, 'character')}</span>${primes.map(p => `<span class="tag ink">${esc(p)}</span>`).join('')}</div>
       <div class="foot">
-        ${s.lock ? '' : `<button class="btn small" data-act="openSetting" data-id="${s.id}" data-tab="designer">Design</button>`}
-        <button class="btn ${s.lock ? '' : 'ghost'} small" data-act="openSetting" data-id="${s.id}" data-tab="chars">Characters</button>
-        <button class="btn quiet small" data-act="settingMenu" data-id="${s.id}">More…</button>
+        ${s.lock ? '' : `<button class="btn small" data-act="openSetting" data-id="${esc(s.id)}" data-tab="designer">Design</button>`}
+        <button class="btn ${s.lock ? '' : 'ghost'} small" data-act="openSetting" data-id="${esc(s.id)}" data-tab="chars">Characters</button>
+        <button class="btn quiet small" data-act="settingMenu" data-id="${esc(s.id)}">More…</button>
       </div></article>`;
   }).join('');
   const ccards = chars.slice(0, 12).map(c => {
     const s = DB.settings[c.settingId];
-    return `<button class="ccard" data-act="openChar" data-id="${c.id}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${[c.concept, s && s.name].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
+    return `<button class="ccard" data-act="openChar" data-id="${esc(c.id)}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${[c.concept, s && s.name].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
   }).join('');
   return head + `<h2>Settings</h2><div class="vault-grid">${scards}</div>
     ${chars.length ? `<hr class="rule"><h2>Recent characters</h2><div class="vault-grid">${ccards}</div>` : ''}
@@ -37,7 +37,7 @@ VIEWS.vault = () => {
 };
 function portraitDot(c) {
   const ini = (c.name || '?').trim().slice(0, 1).toUpperCase();
-  return `<span class="pt">${c.portrait ? `<img src="${c.portrait}" alt="">` : esc(ini)}</span>`;
+  return `<span class="pt">${c.portrait ? `<img src="${esc(c.portrait)}" alt="">` : esc(ini)}</span>`;
 }
 A.newSetting = () => {
   promptBox('New setting', 'Setting name', '', name => {
@@ -55,17 +55,17 @@ A.importFile = () => {
   $('#impGo').onclick = () => { const t = $('#impTxt').value.trim(); if (!t) return toast('Paste the file text first.', 'bad'); closeModal(); importText(t); };
 };
 A.exportBackup = () => exportBackup();
-A.openSetting = el => { DB.ui.settingId = el.dataset.id; DB.ui.tab = el.dataset.tab; DB.ui.charId = null; DB.ui.cview = 'list'; window.scrollTo(0, 0); render(); };
+A.openSetting = el => { if (DB.ui.settingId !== el.dataset.id) clearPoolAll(); DB.ui.settingId = el.dataset.id; DB.ui.tab = el.dataset.tab; DB.ui.charId = null; DB.ui.cview = 'list'; window.scrollTo(0, 0); render(); };
 A.openChar = el => { const c = DB.chars[el.dataset.id]; if (!c) return; DB.ui.settingId = c.settingId; DB.ui.charId = c.id; DB.ui.tab = 'chars'; DB.ui.cview = 'file'; window.scrollTo(0, 0); render(); };
 A.settingMenu = el => {
   const s = DB.settings[el.dataset.id]; if (!s) return;
   openModal(s.name || 'Setting', `<div class="stack">
-    <div class="row"><button class="btn ghost" data-act="expSetting" data-id="${s.id}">Export setting</button><span class="small muted">Editable copy, for you or a co-GM.</span></div>
-    ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="expPack" data-id="${s.id}">Export player pack</button><span class="small muted">Locked copy players import to make characters.</span></div>`}
+    <div class="row"><button class="btn ghost" data-act="expSetting" data-id="${esc(s.id)}">Export setting</button><span class="small muted">${s.lock ? 'Locked copy, same as this pack.' : 'Editable copy, for you or a co-GM.'}</span></div>
+    ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="expPack" data-id="${esc(s.id)}">Export player pack</button><span class="small muted">Locked copy players import to make characters.</span></div>`}
     ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="go" data-tab="online">Play online…</button><span class="small muted">Open a live table your players join with a link.</span></div>`}
-    <div class="row"><button class="btn ghost" data-act="dupSetting" data-id="${s.id}">Duplicate</button><span class="small muted">A new editable copy without characters.</span></div>
-    ${s.lock ? `<div class="row"><button class="btn ghost" data-act="unlockSetting" data-id="${s.id}">Unlock editing</button><span class="small muted">Needs the pack's passphrase if it has one.</span></div>` : ''}
-    <div class="row"><button class="btn danger" data-act="delSetting" data-id="${s.id}">Delete setting</button><span class="small muted">Also deletes its ${plural(charsOf(s).length, 'character')}.</span></div>
+    <div class="row"><button class="btn ghost" data-act="dupSetting" data-id="${esc(s.id)}">Duplicate</button><span class="small muted">${s.lock ? 'A new locked copy without characters.' : 'A new editable copy without characters.'}</span></div>
+    ${s.lock ? `<div class="row"><button class="btn ghost" data-act="unlockSetting" data-id="${esc(s.id)}">Unlock editing</button><span class="small muted">Needs the pack's passphrase if it has one.</span></div>` : ''}
+    <div class="row"><button class="btn danger" data-act="delSetting" data-id="${esc(s.id)}">Delete setting</button><span class="small muted">Also deletes its ${plural(charsOf(s).length, 'character')}.</span></div>
   </div>`);
 };
 A.expSetting = el => { closeModal(); exportSetting(DB.settings[el.dataset.id], false); };
@@ -76,7 +76,7 @@ A.expPack = el => {
     { actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="packGo">Export pack</button>` });
   $('#packGo').onclick = () => { const p = $('#packPass').value.trim(); closeModal(); exportSetting(s, true, p); };
 };
-A.dupSetting = el => { const s = clone(DB.settings[el.dataset.id]); s.id = uid('s_'); s.name += ' (copy)'; s.lock = null; delete s.table; s.created = s.updated = now(); DB.settings[s.id] = s; closeModal(); save(); render(); toast('Setting duplicated'); };
+A.dupSetting = el => { const s = clone(DB.settings[el.dataset.id]); s.id = uid('s_'); s.name += ' (copy)'; delete s.table; s.created = s.updated = now(); DB.settings[s.id] = s; closeModal(); save(); render(); toast('Setting duplicated'); };
 A.unlockSetting = el => {
   const s = DB.settings[el.dataset.id] || curS(); closeModal();
   if (!s.lock) return;

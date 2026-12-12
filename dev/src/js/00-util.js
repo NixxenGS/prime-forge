@@ -18,12 +18,14 @@ const byId = (arr, id) => (arr || []).find(x => x && x.id === id);
 const sum = a => a.reduce((x, y) => x + y, 0);
 const now = () => new Date().toISOString();
 
+const BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
 function getPath(obj, path) {
   if (!path) return obj;
-  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  return path.split('.').reduce((o, k) => (o == null || BAD_KEYS.includes(k) ? undefined : o[k]), obj);
 }
 function setPath(obj, path, val) {
   const ks = path.split('.');
+  if (ks.some(k => BAD_KEYS.includes(k))) return;
   let o = obj;
   for (let i = 0; i < ks.length - 1; i++) {
     const k = ks[i];
@@ -35,7 +37,7 @@ function setPath(obj, path, val) {
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function moveItem(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
-function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled'; }
+function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || 'untitled'; }
 
 /* ---------- die shapes ---------- */
 const DIE_SHAPE = {
@@ -52,7 +54,7 @@ function dieSvg(n, state = 'on', text) {
   if (!DIE_SHAPE[n]) return `<span class="die-txt">${esc(dlabel(n))}</span>`;
   const t = text == null ? n : text;
   const fs = String(t).length > 1 ? 11.5 : 13.5;
-  return `<svg class="die die-${n} ds-${state}" viewBox="0 0 32 32" aria-label="d${n}${text != null ? ' rolled ' + text : ''}" role="img">${DIE_SHAPE[n]}<text x="16" y="${DIE_TY[n]}" font-size="${fs}" text-anchor="middle">${esc(t)}</text></svg>`;
+  return `<svg class="die die-${n} ds-${state}" viewBox="0 0 32 32" aria-label="d${n}${text != null ? ' rolled ' + esc(text) : ''}" role="img">${DIE_SHAPE[n]}<text x="16" y="${DIE_TY[n]}" font-size="${fs}" text-anchor="middle">${esc(t)}</text></svg>`;
 }
 function diceRow(dice, state = 'on') { return (dice || []).map(d => dieSvg(d, state)).join(''); }
 
@@ -64,9 +66,9 @@ function toast(msg, kind = '') {
   setTimeout(() => el.classList.add('out'), 2600);
   setTimeout(() => el.remove(), 3100);
 }
-let MODAL_CB = null;
+let MODAL_CB = null, MODAL_OPENER = null;
 function openModal(title, bodyHtml, { wide = false, actions = '', onClose = null } = {}) {
-  MODAL_CB = onClose;
+  MODAL_CB = onClose; MODAL_OPENER = document.activeElement;
   const m = $('#modal');
   m.innerHTML = `<div class="modal-back" data-act="closeModal"></div>
   <div class="modal-card ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -77,7 +79,17 @@ function openModal(title, bodyHtml, { wide = false, actions = '', onClose = null
   m.classList.add('open');
   const f = m.querySelector('input,select,textarea,button:not(.icon-btn)'); if (f) setTimeout(() => f.focus(), 30);
 }
-function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; if (MODAL_CB) { const cb = MODAL_CB; MODAL_CB = null; cb(); } }
+function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; if (MODAL_OPENER && MODAL_OPENER.focus) MODAL_OPENER.focus(); MODAL_OPENER = null; if (MODAL_CB) { const cb = MODAL_CB; MODAL_CB = null; cb(); } }
+document.addEventListener('keydown', e => {
+  const m = $('#modal'); if (!m || !m.classList.contains('open')) return;
+  if (e.key === 'Escape') { closeModal(); return; }
+  if (e.key !== 'Tab') return;
+  const f = $$('button,input,select,textarea,a[href]', m).filter(x => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 function confirmBox(msg, onYes, yesLabel = 'Confirm') {
   openModal('Please confirm', `<p class="prose">${esc(msg)}</p>`, {
     actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn danger" id="cfYes">${esc(yesLabel)}</button>`
@@ -99,19 +111,19 @@ function download(name, text, type = 'application/json') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 function pickFile(accept, cb) {
   const i = document.createElement('input');
   i.type = 'file'; i.accept = accept;
-  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result, f); if (/image/.test(accept)) r.readAsDataURL(f); else r.readAsText(f); };
+  i.onchange = () => { const f = i.files[0]; if (!f) return; const img = /image/.test(accept); if (f.size > (img ? 20 : 10) * 1024 * 1024) return toast('That file is too big (max ' + (img ? 20 : 10) + ' MB).', 'bad'); const r = new FileReader(); r.onload = () => cb(r.result, f); r.onerror = () => toast('Could not read that file.', 'bad'); if (img) r.readAsDataURL(f); else r.readAsText(f); };
   i.click();
 }
 function shrinkImage(dataUrl, max, cb) {
   const img = new Image();
   img.onload = () => {
     const s = Math.min(1, max / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     cb(c.toDataURL('image/jpeg', 0.82));
   };

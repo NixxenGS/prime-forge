@@ -6,19 +6,28 @@ service cloud.firestore {
 
     // Everyone signs in with Google or email + password; old guest (anonymous) sessions get nothing.
     function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function str(v, max) { return v is string && v.size() <= max; }
 
     // Each account's name and list of campaigns, so they follow the person to any device.
     match /users/{userId} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if signedIn() && request.auth.uid == userId
+                   && request.resource.data.keys().hasOnly(['name', 'tables'])
+                   && str(request.resource.data.get('name', ''), 40)
+                   && request.resource.data.get('tables', {}) is map
+                   && request.resource.data.get('tables', {}).size() <= 100;
     }
 
     // Room codes: a short code points to one campaign. Anyone signed in can look a code up; nobody can list them.
+    // The code itself is never stored on the table document, so kicked players can't read the current one.
     match /codes/{code} {
       allow get: if signedIn();
       allow list, update: if false;
       allow create: if signedIn() && request.resource.data.gm == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['table', 'gm', 'name', 'at'])
+                    && str(request.resource.data.table, 64) && str(request.resource.data.name, 80)
                     && get(/databases/$(database)/documents/tables/$(request.resource.data.table)).data.gm == request.auth.uid;
-      allow delete: if signedIn() && resource.data.gm == request.auth.uid;
+      allow delete: if signedIn() && (resource == null || resource.data.gm == request.auth.uid);
     }
 
     // A campaign ("table" in the data). Nobody can list them; players reach one through its room code.
@@ -26,53 +35,100 @@ service cloud.firestore {
       function table() { return get(/databases/$(database)/documents/tables/$(tableId)).data; }
       function isGM() { return signedIn() && table().gm == request.auth.uid; }
       function isMember() {
-        return signedIn() && (exists(/databases/$(database)/documents/tables/$(tableId)/members/$(request.auth.uid)) || isGM());
+        return signedIn() && exists(/databases/$(database)/documents/tables/$(tableId))
+          && (exists(/databases/$(database)/documents/tables/$(tableId)/members/$(request.auth.uid)) || isGM());
+      }
+      function tableShape(d) {
+        return d.keys().hasOnly(['gm', 'gmName', 'name', 'open', 'closed', 'settingJson', 'settingUpdated', 'created', 'at'])
+          && str(d.get('name', ''), 80) && str(d.get('gmName', ''), 40)
+          && str(d.get('settingJson', ''), 950000) && str(d.get('settingUpdated', ''), 64);
       }
 
       allow get: if signedIn();
       allow list: if false;
-      allow create: if signedIn() && request.resource.data.gm == request.auth.uid;
-      allow update: if signedIn() && resource.data.gm == request.auth.uid && request.resource.data.gm == resource.data.gm;
-      allow delete: if signedIn() && resource.data.gm == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.gm == request.auth.uid && tableShape(request.resource.data);
+      allow update: if signedIn() && resource.data.gm == request.auth.uid && request.resource.data.gm == resource.data.gm
+                    && tableShape(request.resource.data);
+      allow delete: if signedIn() && (resource == null || resource.data.gm == request.auth.uid);
 
       // People in the campaign. Anyone with the room code can join while the GM leaves joining open.
+      // Role is derived from who owns the table; it can't be spoofed.
       match /members/{memberId} {
+        function memberShape(d) {
+          return d.keys().hasOnly(['name', 'role', 'joined'])
+            && str(d.get('name', ''), 40) && d.get('name', '').size() > 0
+            && d.role == (memberId == table().gm ? 'gm' : 'player')
+            && d.get('joined', 0) is number;
+        }
         allow read: if isMember();
-        allow create: if signedIn() && request.auth.uid == memberId && (table().get('open', true) != false || isGM());
-        allow update: if signedIn() && request.auth.uid == memberId;
-        allow delete: if signedIn() && (request.auth.uid == memberId || isGM());
+        allow create: if signedIn() && request.auth.uid == memberId && (table().get('open', true) != false || isGM()) && memberShape(request.resource.data);
+        allow update: if signedIn() && request.auth.uid == memberId && memberShape(request.resource.data);
+        allow delete: if signedIn() && (resource == null || request.auth.uid == memberId || isGM());
       }
 
       // Characters. Players edit their own; the GM edits all, hands them out, and can hide NPCs from players.
       match /chars/{charId} {
-        allow read: if isGM() || (isMember() && resource.data.hidden == false);
-        allow create: if isMember() && (isGM() || (request.resource.data.owner == request.auth.uid && request.resource.data.hidden == false));
-        allow update: if isGM() || (isMember() && resource.data.owner == request.auth.uid
-                                     && request.resource.data.owner == request.auth.uid && request.resource.data.hidden == false);
-        allow delete: if isGM() || (isMember() && resource.data.owner == request.auth.uid);
+        function charShape(d) {
+          return d.keys().hasOnly(['owner', 'ownerName', 'name', 'hidden', 'json', 'updated', 'by', 'at'])
+            && str(d.get('owner', ''), 128) && str(d.get('ownerName', ''), 60) && str(d.get('name', ''), 80)
+            && d.get('hidden', false) is bool && str(d.get('json', ''), 950000)
+            && d.get('by', request.auth.uid) == request.auth.uid;
+        }
+        allow read: if isGM() || (isMember() && (resource == null || resource.data.hidden == false));
+        allow create: if isMember() && charShape(request.resource.data)
+                      && (isGM() || (request.resource.data.owner == request.auth.uid && request.resource.data.hidden == false));
+        allow update: if charShape(request.resource.data)
+                      && (isGM() || (isMember() && resource.data.owner == request.auth.uid
+                                     && request.resource.data.owner == request.auth.uid && request.resource.data.hidden == false));
+        allow delete: if signedIn() && (resource == null || isGM() || (isMember() && resource.data.owner == request.auth.uid));
       }
 
       // Rolls the GM asks for (tests, contests, other rolls). Only the GM creates them and rolls opposition.
       // Rounds are a map r0, r1, ... with n = how many. On their turn, the asked player may add exactly
-      // one round (r<n>, their own) and nothing else.
+      // one round (r<n>, their own) and nothing else. Round fields are type- and range-checked, and the
+      // app derives the verdict from the rounds rather than trusting stored winner/margin/heroic.
       match /checks/{checkId} {
+        function roundShape(r) {
+          return r is map && r.keys().hasOnly(['side', 'who', 'total', 'effect', 'dice', 'hitches', 'botch', 'giveIn', 'static', 'at'])
+            && r.side == 'player' && str(r.get('who', ''), 80)
+            && r.total is int && r.total >= 0 && r.total <= 99
+            && r.get('effect', 0) in [0, 4, 6, 8, 10, 12]
+            && r.get('hitches', 0) is int && r.get('hitches', 0) >= 0 && r.get('hitches', 0) <= 20
+            && r.get('dice', []) is list && r.get('dice', []).size() <= 24;
+        }
         allow read: if isMember();
-        allow create, delete: if isGM();
+        allow create: if isGM()
+                      && request.resource.data.keys().hasOnly(['type', 'label', 'target', 'targetName', 'charId', 'charName', 'gm', 'first', 'both', 'turn', 'status', 'rounds', 'n', 'winner', 'margin', 'heroic', 'created', 'at'])
+                      && request.resource.data.type in ['test', 'contest', 'other']
+                      && str(request.resource.data.get('label', ''), 120)
+                      && str(request.resource.data.get('target', ''), 128);
+        allow delete: if isGM() || (signedIn() && resource == null);
         allow update: if isGM() || (isMember()
           && resource.data.target == request.auth.uid
           && resource.data.status == 'open' && resource.data.turn == 'player'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rounds', 'n', 'turn', 'status', 'winner', 'margin', 'heroic', 'at'])
           && request.resource.data.n == resource.data.n + 1
           && request.resource.data.rounds.diff(resource.data.rounds).affectedKeys().hasOnly(['r' + string(resource.data.n)])
-          && request.resource.data.rounds['r' + string(resource.data.n)].side == 'player');
+          && roundShape(request.resource.data.rounds['r' + string(resource.data.n)])
+          && request.resource.data.status in ['open', 'done']
+          && (request.resource.data.turn == null || request.resource.data.turn in ['gm', 'player'])
+          && (request.resource.data.get('winner', null) == null || request.resource.data.winner in ['gm', 'player'])
+          && request.resource.data.get('margin', 0) is int && request.resource.data.get('margin', 0) >= 0 && request.resource.data.get('margin', 0) <= 99
+          && request.resource.data.get('heroic', 0) is int && request.resource.data.get('heroic', 0) >= 0 && request.resource.data.get('heroic', 0) <= 9);
       }
 
       // Shared dice rolls.
       match /rolls/{rollId} {
         allow read: if isMember();
         allow create: if isMember() && request.resource.data.by == request.auth.uid
-                      && request.resource.data.text is string && request.resource.data.text.size() <= 500;
-        allow delete: if isGM();
+                      && request.resource.data.keys().hasOnly(['by', 'who', 'name', 'text', 'at'])
+                      && str(request.resource.data.get('who', ''), 80)
+                      && str(request.resource.data.get('name', ''), 60)
+                      && str(request.resource.data.text, 500)
+                      && request.resource.data.at is number
+                      && request.resource.data.at <= request.time.toMillis() + 300000
+                      && request.resource.data.at >= request.time.toMillis() - 604800000;
+        allow delete: if isGM() || (signedIn() && resource == null);
       }
     }
   }

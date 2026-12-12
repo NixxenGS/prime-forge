@@ -13,7 +13,7 @@
 /* ============ PRIME FORGE — styles ============ */
 :root {
   --paper: #FDFCFB; --paper-2: #F3F0F5; --paper-3: #E9E4EE; --sheet: #FFFFFF;
-  --ink: #221E36; --ink-2: #48425E; --muted: #767089; --line: #D8D1DE; --line-2: #EBE6EF;
+  --ink: #221E36; --ink-2: #48425E; --muted: #655E7D; --line: #D8D1DE; --line-2: #EBE6EF;
   --crimson: #C2084A; --crimson-2: #9E063C; --crimson-wash: #F9E3EB; --on-crimson: #FFFFFF;
   --indigo: #2D2A66; --on-indigo: #FFFFFF; --ok: #1C7C67; --warn: #A86507; --bad: #C2084A;
   --orbit: rgba(194, 8, 74, .16); --shadow: 0 1px 0 rgba(34, 30, 54, .05), 0 14px 30px -18px rgba(34, 30, 54, .28);
@@ -77,7 +77,7 @@ em.desc, .desc { font-style: italic; color: var(--ink-2); }
 .brand b { font-family: var(--f-display); font-weight: 700; font-size: 19px; letter-spacing: .14em; color: var(--ink); }
 .brand b span { color: var(--crimson); }
 .setswitch { display: flex; align-items: center; gap: 6px; }
-.setswitch select { max-width: 230px; font-family: var(--f-display); font-weight: 600; font-size: 14px; padding: 6px 8px; }
+.setswitch select { width: min(360px, 36vw); max-width: 360px; font-family: var(--f-display); font-weight: 600; font-size: 14px; padding: 6px 8px; }
 .tabs { display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { font-family: var(--f-display); font-weight: 600; font-size: 15px; padding: 9px 11px 7px; border: 0; background: none; color: var(--ink-2); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -129,7 +129,7 @@ hr.rule { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .fld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .fld > span, .lbl { font-family: var(--f-display); font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
 .fld > small { color: var(--muted); font-size: 13px; }
-input, select, textarea { font: 15.5px/1.4 var(--f-text); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 7px 9px; width: 100%; min-width: 0; }
+input, select, textarea { font: 16px/1.4 var(--f-text); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 7px 9px; width: 100%; min-width: 0; }
 textarea { resize: vertical; min-height: 64px; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--crimson); box-shadow: 0 0 0 3px var(--crimson-wash); }
 input[type="number"] { width: 84px; }
@@ -376,7 +376,7 @@ svg.die text { font-family: var(--f-display); font-weight: 700; dominant-baselin
 .summary-line .stat { display: flex; flex-direction: column; gap: 2px; }
 .summary-line .stat b { font-family: var(--f-display); font-size: 12.5px; color: var(--muted); font-weight: 700; }
 .loglist { font-size: 14px; }
-.loglist li { padding: 6px 0; border-top: 1px solid var(--line-2); list-style: none; }
+.loglist li { padding: 6px 0; overflow-wrap: anywhere; border-top: 1px solid var(--line-2); list-style: none; }
 .loglist { padding: 0; margin: 0; }
 .trait-picker { display: flex; flex-wrap: wrap; gap: 5px; }
 .pickgrp + .pickgrp { margin-top: 10px; }
@@ -416,7 +416,8 @@ table.tbl tr:nth-child(even) td { background: var(--paper-2); }
 
 /* ---------- toasts & modal ---------- */
 #toasts { position: fixed; left: 18px; bottom: 90px; z-index: 90; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.toast { background: var(--ink); color: var(--paper); font-family: var(--f-display); font-weight: 600; font-size: 14.5px; padding: 10px 14px 8px; border-radius: 3px; border-left: 4px solid var(--crimson); box-shadow: var(--shadow); transition: opacity .4s, transform .4s; max-width: 380px; }
+.logtime { margin-right: 8px; white-space: nowrap; }
+.toast { background: var(--ink); color: var(--paper); font-family: var(--f-display); font-weight: 600; font-size: 14.5px; padding: 10px 14px 8px; border-radius: 3px; border-left: 4px solid var(--crimson); box-shadow: var(--shadow); transition: opacity .4s, transform .4s; max-width: min(380px, calc(100vw - 36px)); }
 .toast.bad { border-left-color: var(--warn); }
 .toast.out { opacity: 0; transform: translateY(6px); }
 #modal { position: fixed; inset: 0; z-index: 80; display: none; }
@@ -427,7 +428,7 @@ table.tbl tr:nth-child(even) td { background: var(--paper-2); }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px; }
 .modal-head h3 { margin: 0; }
 .modal-body { padding: 4px 18px 16px; overflow-y: auto; }
-.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--paper-2); }
+.modal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--paper-2); }
 .lockbanner { background: var(--crimson-wash); border-left: 4px solid var(--crimson); padding: 10px 14px; margin-bottom: 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .lockbanner b { font-family: var(--f-display); color: var(--crimson); }
 
@@ -558,6 +559,8 @@ span.netpill { cursor: default; }
 .round .reff svg.die { width: 24px; height: 24px; }
 @media (max-width: 600px) { .netask { padding: 5px 9px 4px; font-size: 11px; } .round .rname { min-width: 0; width: 100%; } }
 
+.chip, .fline > span, table.tbl td, .scard h3 { overflow-wrap: anywhere; }
+
 </style>
 </head>
 <body>
@@ -591,12 +594,14 @@ const byId = (arr, id) => (arr || []).find(x => x && x.id === id);
 const sum = a => a.reduce((x, y) => x + y, 0);
 const now = () => new Date().toISOString();
 
+const BAD_KEYS = ['__proto__', 'constructor', 'prototype'];
 function getPath(obj, path) {
   if (!path) return obj;
-  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  return path.split('.').reduce((o, k) => (o == null || BAD_KEYS.includes(k) ? undefined : o[k]), obj);
 }
 function setPath(obj, path, val) {
   const ks = path.split('.');
+  if (ks.some(k => BAD_KEYS.includes(k))) return;
   let o = obj;
   for (let i = 0; i < ks.length - 1; i++) {
     const k = ks[i];
@@ -608,7 +613,7 @@ function setPath(obj, path, val) {
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function moveItem(arr, i, dir) { const j = i + dir; if (j < 0 || j >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
-function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled'; }
+function slug(s) { return String(s || 'untitled').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).replace(/-$/, '') || 'untitled'; }
 
 /* ---------- die shapes ---------- */
 const DIE_SHAPE = {
@@ -625,7 +630,7 @@ function dieSvg(n, state = 'on', text) {
   if (!DIE_SHAPE[n]) return `<span class="die-txt">${esc(dlabel(n))}</span>`;
   const t = text == null ? n : text;
   const fs = String(t).length > 1 ? 11.5 : 13.5;
-  return `<svg class="die die-${n} ds-${state}" viewBox="0 0 32 32" aria-label="d${n}${text != null ? ' rolled ' + text : ''}" role="img">${DIE_SHAPE[n]}<text x="16" y="${DIE_TY[n]}" font-size="${fs}" text-anchor="middle">${esc(t)}</text></svg>`;
+  return `<svg class="die die-${n} ds-${state}" viewBox="0 0 32 32" aria-label="d${n}${text != null ? ' rolled ' + esc(text) : ''}" role="img">${DIE_SHAPE[n]}<text x="16" y="${DIE_TY[n]}" font-size="${fs}" text-anchor="middle">${esc(t)}</text></svg>`;
 }
 function diceRow(dice, state = 'on') { return (dice || []).map(d => dieSvg(d, state)).join(''); }
 
@@ -637,9 +642,9 @@ function toast(msg, kind = '') {
   setTimeout(() => el.classList.add('out'), 2600);
   setTimeout(() => el.remove(), 3100);
 }
-let MODAL_CB = null;
+let MODAL_CB = null, MODAL_OPENER = null;
 function openModal(title, bodyHtml, { wide = false, actions = '', onClose = null } = {}) {
-  MODAL_CB = onClose;
+  MODAL_CB = onClose; MODAL_OPENER = document.activeElement;
   const m = $('#modal');
   m.innerHTML = `<div class="modal-back" data-act="closeModal"></div>
   <div class="modal-card ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
@@ -650,7 +655,17 @@ function openModal(title, bodyHtml, { wide = false, actions = '', onClose = null
   m.classList.add('open');
   const f = m.querySelector('input,select,textarea,button:not(.icon-btn)'); if (f) setTimeout(() => f.focus(), 30);
 }
-function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; if (MODAL_CB) { const cb = MODAL_CB; MODAL_CB = null; cb(); } }
+function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; if (MODAL_OPENER && MODAL_OPENER.focus) MODAL_OPENER.focus(); MODAL_OPENER = null; if (MODAL_CB) { const cb = MODAL_CB; MODAL_CB = null; cb(); } }
+document.addEventListener('keydown', e => {
+  const m = $('#modal'); if (!m || !m.classList.contains('open')) return;
+  if (e.key === 'Escape') { closeModal(); return; }
+  if (e.key !== 'Tab') return;
+  const f = $$('button,input,select,textarea,a[href]', m).filter(x => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 function confirmBox(msg, onYes, yesLabel = 'Confirm') {
   openModal('Please confirm', `<p class="prose">${esc(msg)}</p>`, {
     actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn danger" id="cfYes">${esc(yesLabel)}</button>`
@@ -672,19 +687,19 @@ function download(name, text, type = 'application/json') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
 function pickFile(accept, cb) {
   const i = document.createElement('input');
   i.type = 'file'; i.accept = accept;
-  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result, f); if (/image/.test(accept)) r.readAsDataURL(f); else r.readAsText(f); };
+  i.onchange = () => { const f = i.files[0]; if (!f) return; const img = /image/.test(accept); if (f.size > (img ? 20 : 10) * 1024 * 1024) return toast('That file is too big (max ' + (img ? 20 : 10) + ' MB).', 'bad'); const r = new FileReader(); r.onload = () => cb(r.result, f); r.onerror = () => toast('Could not read that file.', 'bad'); if (img) r.readAsDataURL(f); else r.readAsText(f); };
   i.click();
 }
 function shrinkImage(dataUrl, max, cb) {
   const img = new Image();
   img.onload = () => {
     const s = Math.min(1, max / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     cb(c.toDataURL('image/jpeg', 0.82));
   };
@@ -694,7 +709,7 @@ function shrinkImage(dataUrl, max, cb) {
 
 /* ============ Catalog: trait-set flavors, the Big Menu of Mods, reference text ============ */
 
-/* Rating guides (short paraphrases) */
+/* Rating guides (short paraphrases; roles/reputations/signature-asset labels are house wording) */
 const GUIDES = {
   attributes: { 4: 'Poor', 6: 'Typical', 8: 'Excellent', 10: 'Remarkable', 12: 'Incredible' },
   skills: { 4: 'Untrained', 6: 'Competent', 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
@@ -704,7 +719,7 @@ const GUIDES = {
   relationships: { 4: 'No real feeling', 6: 'Matters, like many do', 8: 'Invested', 10: 'Matters more than most', 12: 'Nobody matters more' },
   reputations: { 4: 'Unknown', 6: 'Known locally', 8: 'Well known', 10: 'Famous or infamous', 12: 'A household name' },
   powers: { 6: 'Minor', 8: 'Enhanced', 10: 'Superhuman', 12: 'Godlike' },
-  specialties: { 6: 'Trained', 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
+  specialties: { 8: 'Expert', 10: 'Master', 12: 'Grandmaster' },
   sigassets: { 6: 'Useful', 8: 'Reliable', 10: 'Exceptional', 12: 'Legendary' }
 };
 
@@ -739,7 +754,7 @@ const FLAVORS = {
     create: { mode: 'pool', startDie: 6, entryCost: 1, cap: 8 } },
   specialties: { label: 'Specialties', ref: 'p.59', kind: 'open', prime: false, guide: 'specialties',
     blurb: 'Narrow areas of focus that stand on their own (no parent skill). If you lack one, you simply roll nothing for it.',
-    create: { mode: 'pool', startDie: 8, entryCost: 1, cap: 10 } },
+    create: { mode: 'pool', startDie: 8, entryCost: 1, cap: 12 } },
   resources: { label: 'Resources', ref: 'p.56', kind: 'resources', prime: false,
     blurb: 'Extras, locations, orgs and props the character can draw on. Rated as several dice that get spent and recover later.',
     create: { mode: 'pool' } },
@@ -783,30 +798,30 @@ const MOD_CATS = [
 ];
 const MODS = [
   // dice
-  { id: 'heroDice', cat: 'dice', name: 'Hero dice', ref: 'p.30', sum: 'A heroic success lets you bank a die the size of the highest-rolling die in the opposing pool. Later, spend a plot point to roll it and add it to a total, even after the opposition has rolled.',
-    opts: [{ k: 'heroAsPP', label: 'Hero dice as plot points (p.31): add before rolling for free, or spend one in place of a plot point' }, { k: 'heroAsEffect', label: 'Hero dice as effect dice (p.31): spend a plot point to swap a banked die in as your effect die' }, { k: 'heroOnePer', label: 'Only one banked hero die of each size' }] },
+  { id: 'heroDice', cat: 'dice', name: 'Hero dice', ref: 'p.30', sum: 'A heroic success still steps up your effect die, and also lets you bank a die the size of the highest-rolling die in the opposing pool. Later, spend a plot point to roll it and add it to a total, even after the opposition has rolled. A GM heroic success can remove one of your banked dice.',
+    opts: [{ k: 'heroAsPP', label: 'Hero dice as plot points (p.31): if you have no plot points, add one before rolling for free, or spend one in place of a plot point' }, { k: 'heroAsEffect', label: 'Hero dice as effect dice (p.31): spend a plot point to swap a banked die in as your effect die' }, { k: 'heroOnePer', label: 'Only one banked hero die of each size' }] },
   { id: 'addAll', cat: 'dice', name: 'Add all the dice', ref: 'p.25', sum: 'Every die that isn\'t a hitch counts toward the total. Pair it with No effect dice or Reroll for effect, since no die is left over.' },
-  { id: 'noEffect', cat: 'dice', name: 'No effect dice', ref: 'p.25', sum: 'Rolls are simply pass or fail. Assets and complications from a roll start at d6 and step up with heroic successes.' },
+  { id: 'noEffect', cat: 'dice', name: 'No effect dice', ref: 'p.25', sum: 'Rolls are simply pass or fail. Assets and complications from a roll start at d6 and step up with heroic successes; in high stakes the loser is taken out unless they spend a plot point.' },
   { id: 'rerollEffect', cat: 'dice', name: 'Reroll for effect', ref: 'p.25', sum: 'Once the total is set, roll the pool again; the die that comes up highest is the effect die.' },
   { id: 'staticDiff', cat: 'dice', name: 'Static difficulty', ref: 'p.25', sum: 'Tests use fixed target numbers (Very easy 3, Easy 7, Challenging 11, Hard 15, Very hard 19) plus any rolled complication dice. Contests still roll.' },
   { id: 'scale', cat: 'dice', name: 'Advantage of scale', ref: 'p.99', sum: 'When one side vastly outclasses the other, it adds a d8 scale die and keeps one extra result in its total.',
     opts: [{ k: 'multiScale', label: 'Multi-level scale (p.100): scale dice from d4 to d12, which can be split into several smaller dice' }] },
-  { id: 'vehicles', cat: 'dice', name: 'Vehicles', ref: 'p.216', sum: 'Vehicles get small files of their own: vehicle attributes, a distinction, signature assets, SFX and a scale die.' },
+  { id: 'vehicles', cat: 'dice', name: 'Vehicles', ref: 'p.216', sum: 'Vehicles get small files of their own: vehicle attributes, three distinctions (model, history, customization), signature assets and SFX.' },
   // conflict
   { id: 'tests', cat: 'conflict', name: 'Tests', ref: 'p.18', always: true, sum: 'The GM rolls difficulty first; the player has to roll higher. A tie goes to the difficulty.' },
   { id: 'contests', cat: 'conflict', name: 'Contests', ref: 'p.19', on: true, sum: 'The initiator rolls first and sets the number to beat. Sides trade rolls until one fails or gives in; giving in after rolling earns a plot point.' },
   { id: 'actionBased', cat: 'conflict', name: 'Action-based resolution', ref: 'p.24', sum: 'Every roll is an action met by a single reaction (a defender\'s roll or difficulty dice). The reaction has to exceed the action to stop it.' },
-  { id: 'groupContests', cat: 'conflict', name: 'Group contests', ref: 'p.23', sum: 'A free-for-all over a prize. Anyone can join; the highest roll wins; anyone who stays in and fails to beat the total takes a complication.' },
-  { id: 'interfering', cat: 'conflict', name: 'Interfering in a contest', ref: 'p.23', on: true, sum: 'Spend a plot point to cut into someone else\'s contest. Beat the current total and it stops; fall short and the winner hands you a complication.' },
+  { id: 'groupContests', cat: 'conflict', name: 'Group contests', ref: 'p.23', sum: 'A free-for-all over a prize. Anyone can join; the highest roll wins; anyone who stays in after their entry roll and fails to beat the total takes a complication. Giving in is still an option.' },
+  { id: 'interfering', cat: 'conflict', name: 'Interfering in a contest', ref: 'p.23', on: true, sum: 'Spend a plot point to cut into someone else\'s contest, once both sides have rolled. Beat the current total and it stops, unless both sides each give you a plot point to start it again; fall short and the winner hands you a complication.' },
   { id: 'doom', cat: 'conflict', name: 'Doom pool', ref: 'p.32', sum: 'The GM\'s plot points become a pool of dice. It sets difficulty, grows when players roll hitches, and is spent on twists like new complications or extra GMCs.',
     opts: [{ k: 'limitedDoom', label: 'Limited doom pool: difficulty uses normal difficulty dice; doom dice only add to them' }, { k: 'doomName', label: 'Pool name', type: 'text', def: 'Doom pool' }] },
-  { id: 'crisis', cat: 'conflict', name: 'Crisis pools', ref: 'p.33', sum: 'Each local threat (a fire, a runaway train) is its own small dice pool. Beat it and use a larger effect die to knock one of its dice out.' },
+  { id: 'crisis', cat: 'conflict', name: 'Crisis pools', ref: 'p.33', sum: 'Each local threat (a fire, a runaway train) is its own small dice pool. Beat it with a larger effect die to knock one of its dice out; an effect die the same size or smaller steps a crisis die down instead.' },
   { id: 'gangingUp', cat: 'conflict', name: 'Ganging up', ref: 'p.100', sum: 'Each extra opponent adds one die to the opposition. A winner can knock away one supporting die smaller than their effect die.' },
-  { id: 'recovery', cat: 'conflict', name: 'Recovery tests', ref: 'p.37', on: true, sum: 'Roll against the complication or stress die plus difficulty dice to step it down or clear it.' },
+  { id: 'recovery', cat: 'conflict', name: 'Recovery tests', ref: 'p.37', on: true, sum: 'Roll against the complication or stress die plus d8d8 difficulty to step it down or clear it.' },
   { id: 'testAssets', cat: 'conflict', name: 'Test-created assets', ref: 'p.35', on: true, sum: 'Make a test to build an asset bigger than d6. The effect die sets its size, capped by the difficulty dice the GM picked.' },
   { id: 'timed', cat: 'conflict', name: 'Timed tests', ref: 'p.101', sum: 'A countdown measured in beats. Each roll costs a beat, a failure costs two, a heroic success costs none.' },
   { id: 'turnOrder', cat: 'conflict', name: 'Turn order', ref: 'p.98', sum: 'How scenes decide who acts next.',
-    opts: [{ k: 'turnMode', label: 'Method', type: 'select', choices: [['dramatic', 'Dramatic order: whoever wants something starts a contest (p.98)'], ['action', 'Action order: each actor hands off to the next (p.98)'], ['initiative', 'Taking initiative: roll or rate, highest goes first (p.99)']], def: 'action' }] },
+    opts: [{ k: 'turnMode', label: 'Method', type: 'select', choices: [['dramatic', 'Dramatic order: whoever wants something starts a contest (p.98)'], ['action', 'Action order: each actor hands off to the next (p.98)'], ['initiative', 'Taking initiative: roll or rate, highest goes first (p.99)']], def: 'dramatic' }] },
   // harm
   { id: 'complications', cat: 'harm', name: 'Complications', ref: 'p.36', on: true, sum: 'Lasting problems rated d4–d12 that join the opposition\'s pool. Stepped past d12, they take the character out. A d4 one goes in your own pool and earns a plot point.' },
   { id: 'stress', cat: 'harm', name: 'Stress', ref: 'p.39', sum: 'Harm is tracked as stress dice on named tracks. New stress that is equal or smaller steps the track up; bigger stress replaces it. Past d12 you\'re stressed out of the scene.',
@@ -818,7 +833,7 @@ const MODS = [
     opts: [{ k: 'ppStart', label: 'Start each session with', type: 'num', def: 1 }, { k: 'ppMode', label: 'Rule', type: 'select', choices: [['atleast', 'At least this many (unspent points carry over)'], ['add', 'Gain this many on top of what\'s left'], ['d4', 'Roll a d4 for your start'], ['rolloff', 'Prime-set roll-off: highest gets 3, lowest 1, others 2']], def: 'atleast' }] },
   { id: 'noBank', cat: 'pp', name: 'No bank', ref: 'p.29', sum: 'The GM has no private bank. When the GM spends a plot point against a player, it goes to that player.' },
   // growth
-  { id: 'sessionRecords', cat: 'growth', name: 'Session records', ref: 'p.82', sum: 'Note each session\'s name on the file. Call back to one once a session for a free plot-point effect, or spend sessions to train permanent upgrades.' },
+  { id: 'sessionRecords', cat: 'growth', name: 'Session records', ref: 'p.82', sum: 'Note each session\'s name on the file. Call back to each recorded session once per session for a free plot-point effect, or spend sessions to train permanent upgrades.' },
   { id: 'growth', cat: 'growth', name: 'Growth pool', ref: 'p.83', sum: 'Challenging trait statements and recovering with help add dice to a growth pool, rolled in end-of-session tag scenes to step traits up.' },
   { id: 'milestones', cat: 'growth', name: 'Milestones & XP', ref: 'p.84', sum: 'Two milestones per character, each paying 1, 3 or 10 XP. Spend XP on unlockables between scenes.' },
   // gm
@@ -839,7 +854,7 @@ const METHODS = {
   pathways: { name: 'Pathways', ref: 'p.73', sum: 'Build the group together over several stages, adding people, places and situations to a shared map while traits grow stage by stage.' }
 };
 
-/* Default pathways table (p.75) */
+/* Default pathways table (p.76) */
 const PATHWAY_TABLE = [
   { name: 'Origin', type: 'major', opts: 'Rich, Ordinary, Gifted, Strange, Alien' },
   { name: 'Youth', type: 'standard', opts: 'Jock, Average, Geek, Outsider, Paragon' },
@@ -912,15 +927,15 @@ const TERM_LABELS = {
 /* Core rules quick reference (paraphrased; page refs to the 2nd printing) */
 const CORE_RULES = [
   { h: 'Dice and steps', ref: 'p.16', t: 'Every trait has a die rating from d4 to d12. Stepping up swaps it for the next size; stepping down swaps it for the previous one. A d4 stepped down is gone.' },
-  { h: 'Building a pool', ref: 'p.26', t: 'Take one trait from each trait set that applies, including a distinction, plus any assets that help. Each additional trait from a set you already used costs a plot point.' },
+  { h: 'Building a pool', ref: 'p.17, 26', t: 'Take one trait from each trait set that applies, including a distinction, plus any assets that help. Each additional trait from a set you already used costs a plot point.' },
   { h: 'Rolling', ref: 'p.16–17', t: 'Roll the pool. Any 1 is a hitch: it doesn\'t count and can\'t be your effect die. Add two dice for your total, then choose one remaining die as your effect die. Only its size matters. If nothing is left, your effect die is a d4.' },
-  { h: 'Hitches and botches', ref: 'p.17', t: 'The GM can hand you a plot point to turn a hitch into a d6 complication, stepped up once for each extra hitch. All 1s is a botch: the GM gets that complication for free.' },
+  { h: 'Hitches and botches', ref: 'p.17, 28', t: 'The GM can hand you a plot point to turn a hitch into a d6 complication, stepped up once for each extra hitch. All 1s is a botch: the GM gets that complication for free.' },
   { h: 'Tests', ref: 'p.18', t: 'The GM rolls difficulty dice (Very easy d4d4, Easy d6d6, Challenging d8d8, Hard d10d10, Very hard d12d12) plus any GMC or scene traits. Beat the total to succeed; a tie fails.' },
   { h: 'Contests', ref: 'p.19', t: 'The initiator rolls first. The other side must beat that total, then the initiator must beat theirs, and so on. Giving in after you\'ve rolled earns a plot point; failing lets the winner decide how you lose.' },
   { h: 'Heroic success', ref: 'p.20', t: 'Beat the opposing total by 5 or more and the effect die steps up once for every 5 points.' },
-  { h: 'Effect dice in contests', ref: 'p.21', t: 'In a high-stakes scene, a winner whose effect die is bigger than the loser\'s takes them out (they can spend a plot point to take a complication instead). Otherwise the loser takes a complication the size of the effect die, stepped down if their own effect die was as big or bigger.' },
+  { h: 'Effect dice in contests', ref: 'p.21', t: 'High stakes: if your effect die is bigger, the loser is taken out unless they spend a plot point to take a complication the size of your effect die; if theirs is as big or bigger, they just take that complication. Otherwise, the loser takes a complication the size of your effect die, stepped down one if their effect die was as big or bigger.' },
   { h: 'Earning plot points', ref: 'p.28', t: 'When the GM activates your hitch; when you give in during a contest; when you use a distinction as a d4 (Hinder); when you include a d4 complication or stress in your own pool; from SFX; and for great moments at the table.' },
-  { h: 'Spending plot points', ref: 'p.28–29', t: 'Add another trait from a set you already used; keep one more die in your total; keep an extra effect die; create a d6 asset for the scene (a second point keeps it for the session); activate an SFX; stay in the fight by taking a complication; step something with a GM opportunity (a 1 the GM rolled).' },
+  { h: 'Spending plot points', ref: 'p.28–29', t: 'Add another trait from a set you already used; keep one more die in your total; keep an extra effect die; create a d6 asset for the scene (a second point keeps it for the session) or a d6 relationship for the session; activate an SFX; interfere in a contest; roll a banked hero die; stay in the fight by taking a complication; spend on a GM opportunity (a 1 they rolled) to step down a complication or step up an asset. Points earned from a roll can\'t be spent on that same roll.' },
   { h: 'Assets', ref: 'p.34', t: 'Temporary helpful traits. Usable by whoever created them unless given away or opened to everyone for another plot point. They fade at the end of the scene unless kept.' }
 ];
 
@@ -941,25 +956,79 @@ const STORE_KEY = typeof APP_MODE !== 'undefined' && APP_MODE === 'play' ? 'prim
 let DB = null;
 let POOL = { own: [], opp: [], res: [], last: null, opRoll: null, scale: 0, oppScale: 0, staticDiff: null };
 
+
+/* ---------- sanitizing untrusted data (imports, online docs, old saves) ---------- */
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const asArr = v => Array.isArray(v) ? v.filter(isObj) : [];
+const asStr = v => typeof v === 'string' ? v : (v == null ? '' : String(v));
+const asNum = (v, lo, hi, dflt) => { const n = Math.round(+v); return isNaN(n) ? dflt : clamp(n, lo, hi); };
+const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+const safeId = v => typeof v === 'string' && SAFE_ID.test(v) && !BAD_KEYS.includes(v);
+function cleanDeep(v, depth) { // drop dangerous keys, fix ids, clamp runaway counts
+  if (!v || typeof v !== 'object' || depth > 12) return v;
+  if (Array.isArray(v)) { v.forEach(x => cleanDeep(x, depth + 1)); return v; }
+  for (const k of Object.keys(v)) {
+    if (BAD_KEYS.includes(k)) { delete v[k]; continue; }
+    if (k === 'id' && !safeId(v[k])) v[k] = uid('x_');
+    else if (k === 'count' || k === 'spent' || k === 'beats' || k === 'used') v[k] = asNum(v[k], 0, 30, 0);
+    else if (k === 'highlightCount') v[k] = asNum(v[k], 0, 6, 2);
+    else cleanDeep(v[k], depth + 1);
+  }
+  return v;
+}
+function cleanPortrait(c) {
+  if (c.portrait && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(c.portrait)) c.portrait = '';
+  if (c.portrait && c.portrait.length > 900000) c.portrait = '';
+}
+
 function blankDB() {
   return { app: 'primeforge', version: 1, settings: {}, chars: {}, gm: {}, log: [], net: { name: '', tables: {}, shareRolls: true, cfg: null, site: '', uid: '' }, ui: { tab: 'vault', theme: 'auto', dsec: 'identity', settingId: null, charId: null, cview: 'build' } };
 }
 function loadDB() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    DB = raw ? JSON.parse(raw) : blankDB();
-  } catch (e) { DB = blankDB(); }
+  let raw = null, bad = false;
+  try { raw = localStorage.getItem(STORE_KEY); DB = raw ? JSON.parse(raw) : blankDB(); } catch (e) { bad = true; }
+  if (!isObj(DB) || !isObj(DB.settings) || !isObj(DB.chars)) bad = true;
+  if (bad) {
+    if (raw) { try { localStorage.setItem(STORE_KEY + '.corrupt-' + Date.now(), raw); } catch (e) { } }
+    DB = blankDB();
+    setTimeout(() => toast('Your saved data was damaged, so Prime Forge started fresh. A copy of the damaged data was kept in browser storage.', 'bad'), 600);
+  }
   const b = blankDB();
   for (const k in b) if (DB[k] == null) DB[k] = b[k];
+  if (!isObj(DB.gm)) DB.gm = {};
+  if (!Array.isArray(DB.log)) DB.log = [];
+  DB.log = DB.log.filter(isObj).slice(0, 200);
+  if (!isObj(DB.net)) DB.net = b.net;
+  if (!isObj(DB.net.tables)) DB.net.tables = {};
+  if (!isObj(DB.ui)) DB.ui = b.ui;
   for (const k in b.ui) if (DB.ui[k] == null) DB.ui[k] = b.ui[k];
-  Object.values(DB.settings).forEach(normalizeSetting);
-  Object.values(DB.chars).forEach(c => { const s = DB.settings[c.settingId]; if (s) normalizeChar(c, s); });
+  for (const id of Object.keys(DB.settings)) {
+    const st = DB.settings[id];
+    if (!isObj(st) || !safeId(id)) { delete DB.settings[id]; continue; }
+    st.id = id; cleanDeep(st, 0); normalizeSetting(st);
+  }
+  for (const id of Object.keys(DB.chars)) {
+    const c = DB.chars[id];
+    if (!isObj(c) || !safeId(id)) { delete DB.chars[id]; continue; }
+    c.id = id; cleanDeep(c, 0); cleanPortrait(c);
+    const st = DB.settings[c.settingId]; if (st) normalizeChar(c, st);
+  }
+  for (const id of Object.keys(DB.gm)) { if (!isObj(DB.gm[id]) || !safeId(id)) delete DB.gm[id]; else { cleanDeep(DB.gm[id], 0); normalizeGM(DB.gm[id]); } }
 }
 let saveFail = false;
-const save = debounce(() => {
+function doSave() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); saveFail = false; if (typeof netAfterSave === 'function') netAfterSave(); }
   catch (e) { if (!saveFail) toast('Browser storage is full. Export a backup and remove portraits or old characters.', 'bad'); saveFail = true; }
-}, 250);
+}
+let saveTimer = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; doSave(); }, 250); }
+function flushSave() { if (saveTimer && DB) { clearTimeout(saveTimer); saveTimer = null; doSave(); } }
+window.addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+let storageWarned = false;
+window.addEventListener('storage', e => {
+  if (e.key === STORE_KEY && e.newValue && !storageWarned) { storageWarned = true; toast('Prime Forge changed in another tab. Reload this tab before editing, so neither copy overwrites the other.', 'bad'); }
+});
 function touch(o) { if (o) o.updated = now(); save(); }
 
 /* ---------- factories ---------- */
@@ -990,21 +1059,53 @@ function newSetting(name = 'Untitled setting') {
   return s;
 }
 function normalizeSetting(s) {
+  if (!isObj(s)) return s;
+  s.name = asStr(s.name) || 'Untitled setting'; s.tagline = asStr(s.tagline); s.pitch = asStr(s.pitch); s.notes = asStr(s.notes);
   const d = newSetting();
   ['terms', 'dist', 'spec', 'stress', 'life', 'creation', 'lib', 'vehicle', 'growth'].forEach(k => {
     if (!s[k] || typeof s[k] !== 'object') s[k] = d[k];
     else for (const kk in d[k]) if (s[k][kk] == null) s[k][kk] = d[k][kk];
   });
-  s.mods = s.mods || {}; s.opt = s.opt || {};
+  if (!isObj(s.mods)) s.mods = {}; if (!isObj(s.opt)) s.opt = {};
+  ['dist', 'spec', 'stress', 'life', 'creation', 'lib', 'vehicle', 'growth', 'terms'].forEach(k => { if (!isObj(s[k])) s[k] = d[k]; });
+  s.dist.library = asArr(s.dist.library); s.spec.master = Array.isArray(s.spec.master) ? s.spec.master.filter(x => typeof x === 'string') : [];
+  s.stress.tracks = asArr(s.stress.tracks); s.life.best = Array.isArray(s.life.best) ? s.life.best.filter(x => typeof x === 'string') : [];
+  s.creation.stages = asArr(s.creation.stages);
+  ['powersets', 'abilities', 'talents', 'archetypes', 'sfx'].forEach(k => { s.lib[k] = asArr(s.lib[k]); });
+  s.lib.powersets.forEach(ps => { ps.powers = asArr(ps.powers); ps.sfx = asArr(ps.sfx); ps.limits = asArr(ps.limits); });
+  s.vehicle.traits = asArr(s.vehicle.traits);
+  if (!isObj(s.growth.training)) s.growth.training = clone(TRAINING_DEFAULT);
+  if (!Array.isArray(s.growth.unlocks)) s.growth.unlocks = clone(UNLOCK_DEFAULT);
+  s.creation.pool = asNum(s.creation.pool, 0, 50, 5); s.creation.sfxUnlocks = asNum(s.creation.sfxUnlocks, 0, 20, 2);
   MODS.forEach(m => { if (s.mods[m.id] == null) s.mods[m.id] = !!(m.on || m.always); if (m.always) s.mods[m.id] = true; (m.opts || []).forEach(o => { if (s.opt[o.k] == null && o.def !== undefined) s.opt[o.k] = o.def; }); });
-  s.sets = s.sets || [];
+  s.sets = asArr(s.sets).slice(0, 40);
   if (!s.sets.some(x => x.kind === 'distinctions')) s.sets.unshift(newSet('distinctions'));
-  s.sets.forEach(x => { x.traits = x.traits || []; x.traits.forEach(t => { t.sfx = t.sfx || []; }); x.create = Object.assign(clone(FLAVORS[x.flavor] ? FLAVORS[x.flavor].create : {}), x.create || {}); });
-  s.creation.methods = Object.assign({ scratch: true, archetypes: false, pathways: false }, s.creation.methods);
+  s.sets.forEach(x => {
+    if (!safeId(x.id)) x.id = uid('set_');
+    x.name = asStr(x.name); x.desc = asStr(x.desc);
+    x.traits = asArr(x.traits).slice(0, 60);
+    x.traits.forEach(t => { if (!safeId(t.id)) t.id = uid('t_'); t.name = asStr(t.name); t.desc = asStr(t.desc); t.sfx = asArr(t.sfx); });
+    x.create = Object.assign(clone(FLAVORS[x.flavor] ? FLAVORS[x.flavor].create : {}), isObj(x.create) ? x.create : {});
+  });
+  s.creation.methods = Object.assign({ scratch: true, archetypes: false, pathways: false }, isObj(s.creation.methods) ? s.creation.methods : {});
   return s;
 }
 function newGM(s) {
   return { bank: 0, doom: [6, 6], crisis: [], gmcs: [], scene: { dists: [], temps: [] }, order: [], round: 1, timed: { beats: 4, used: 0, name: '' }, notes: '' };
+}
+function normalizeGM(g) {
+  const d = newGM();
+  for (const k in d) if (g[k] == null) g[k] = d[k];
+  g.bank = asNum(g.bank, 0, 99, 0); g.round = asNum(g.round, 1, 999, 1);
+  g.doom = (Array.isArray(g.doom) ? g.doom : []).filter(x => DICE.includes(+x)).slice(0, 12);
+  g.crisis = asArr(g.crisis); g.crisis.forEach(cr => { cr.dice = (Array.isArray(cr.dice) ? cr.dice : []).filter(x => DICE.includes(+x)).slice(0, 12); });
+  g.gmcs = asArr(g.gmcs); g.order = Array.isArray(g.order) ? g.order : [];
+  if (!isObj(g.scene)) g.scene = d.scene;
+  g.scene.dists = asArr(g.scene.dists); g.scene.temps = asArr(g.scene.temps);
+  if (!isObj(g.timed)) g.timed = d.timed;
+  g.timed.beats = asNum(g.timed.beats, 1, 30, 4); g.timed.used = asNum(g.timed.used, 0, 30, 0);
+  g.notes = asStr(g.notes);
+  return g;
 }
 function distSet(S) { return S.sets.find(x => x.kind === 'distinctions'); }
 function T(S, k) { return (S && S.terms && S.terms[k]) || TERMS_DEFAULT[k]; }
@@ -1051,18 +1152,40 @@ function newChar(S) {
 }
 function firstMethod(S) { const m = S.creation.methods; return m.scratch ? 'scratch' : m.archetypes ? 'archetype' : m.pathways ? 'pathways' : 'scratch'; }
 function normalizeChar(c, S) {
+  if (!isObj(c) || !S) return c;
+  c.name = asStr(c.name); c.player = asStr(c.player); c.concept = asStr(c.concept);
+  c.pp = asNum(c.pp, 0, 99, 1);
+  cleanPortrait(c);
   const d = { ratings: {}, base: {}, stmt: {}, specs: [], entries: {}, unlocks: {}, hero: [], stress: {}, trauma: {}, life: { dmg: 0, wounds: 0, stun: 0 }, temps: [], sessions: [], xp: { earned: 0, spent: 0, log: [] }, growthPool: [], pathways: {}, vehicles: [], shutdown: {} };
-  for (const k in d) if (c[k] == null) c[k] = d[k];
-  if (!c.milestones) c.milestones = [{ name: '', desc: '', x1: '', x3: '', x10: '' }, { name: '', desc: '', x1: '', x3: '', x10: '' }];
+  for (const k in d) if (c[k] == null || (Array.isArray(d[k]) ? !Array.isArray(c[k]) : !isObj(c[k]))) c[k] = d[k];
+  c.hero = c.hero.filter(x => DICE.includes(+x)).map(Number).slice(0, 20);
+  c.specs = asArr(c.specs).slice(0, 30); c.specs.forEach(sp => { sp.name = asStr(sp.name); sp.count = asNum(sp.count, 1, 6, 1); if (!DICE.includes(+sp.die)) sp.die = 6; });
+  c.temps = asArr(c.temps).slice(0, 40); c.sessions = asArr(c.sessions).slice(0, 200);
+  c.growthPool = (Array.isArray(c.growthPool) ? c.growthPool : []).filter(x => DICE.includes(+x)).slice(0, 30);
+  c.vehicles = asArr(c.vehicles).slice(0, 10);
+  if (!isObj(c.xp)) c.xp = d.xp;
+  c.xp.earned = asNum(c.xp.earned, 0, 9999, 0); c.xp.spent = asNum(c.xp.spent, 0, 9999, 0);
+  if (!Array.isArray(c.xp.log)) c.xp.log = [];
+  if (!Array.isArray(c.milestones) || !c.milestones.length) c.milestones = [{ name: '', desc: '', x1: '', x3: '', x10: '' }, { name: '', desc: '', x1: '', x3: '', x10: '' }];
   S.sets.forEach(set => {
     if (set.kind === 'fixed') {
-      c.ratings[set.id] = c.ratings[set.id] || {};
+      if (!isObj(c.ratings[set.id])) c.ratings[set.id] = {};
       set.traits.forEach((t, i) => { if (c.ratings[set.id][t.id] == null) c.ratings[set.id][t.id] = defaultRating(S, set, i, c.method); });
     } else {
       if (!Array.isArray(c.entries[set.id])) {
         c.entries[set.id] = [];
-        if (set.kind === 'distinctions') for (let i = 0; i < (set.create.count || 3); i++) c.entries[set.id].push(newDistinction());
+        if (set.kind === 'distinctions') for (let i = 0; i < Math.min(10, set.create.count || 3); i++) c.entries[set.id].push(newDistinction());
       }
+      c.entries[set.id] = asArr(c.entries[set.id]).slice(0, 60);
+      c.entries[set.id].forEach(e => {
+        if (!safeId(e.id)) e.id = uid('e_');
+        e.name = asStr(e.name); e.desc = asStr(e.desc);
+        if (e.die != null && !DICE.includes(+e.die)) e.die = 0;
+        e.sfx = asArr(e.sfx); e.limits = asArr(e.limits);
+        if (set.kind === 'resources') { e.tags = (Array.isArray(e.tags) ? e.tags : []).map(asStr).slice(0, 6); while (e.tags.length < 2) e.tags.push(''); e.count = asNum(e.count, 0, 12, 2); e.spent = asNum(e.spent, 0, 12, 0); }
+        if (set.kind === 'powersets') { e.powers = asArr(e.powers).slice(0, 20); e.powers.forEach(p => { if (!safeId(p.id)) p.id = uid('p_'); p.name = asStr(p.name); if (!DICE.includes(+p.die)) p.die = 0; }); }
+        if (Array.isArray(e.hl)) e.hl = e.hl.filter(x => typeof x === 'string').slice(0, 6); else if (e.hl != null) e.hl = [];
+      });
     }
   });
   return c;
@@ -1098,23 +1221,41 @@ function exportSetting(S, asPack, pass) {
 }
 function exportChar(c) {
   const S = DB.settings[c.settingId];
-  download(slug(c.name || 'character') + '.json', envelope('character', { character: c, setting: S ? Object.assign(clone(S), S.lock ? {} : {}) : null }));
+  const cc = clone(c); delete cc.table; delete cc.owner; delete cc.ownerName; delete cc.hidden;
+  const ss = S ? clone(S) : null; if (ss) delete ss.table;
+  download(slug(c.name || 'character') + '.json', envelope('character', { character: cc, setting: ss }));
   toast('Character exported');
 }
 function importText(text) {
+  if (text.length > 10 * 1024 * 1024) return toast('That file is too big to import.', 'bad');
   let o;
   try { o = JSON.parse(text); } catch (e) { toast('That file isn\'t valid JSON.', 'bad'); return; }
   if (!o || o.app !== 'primeforge') { toast('That file wasn\'t made by Prime Forge.', 'bad'); return; }
-  const d = o.data || {};
+  if (+o.version > 1) { toast('That file was made by a newer version of Prime Forge. Update the app first.', 'bad'); return; }
+  const d = isObj(o.data) ? o.data : {};
   if (o.type === 'backup') {
     confirmBox('Merge this backup into your vault? Settings and characters with the same ID will be replaced.', () => {
-      Object.assign(DB.settings, d.settings || {}); Object.assign(DB.chars, d.chars || {}); Object.assign(DB.gm, d.gm || {});
-      loadAfterImport(); toast('Backup merged');
+      let ns = 0, nc = 0;
+      if (isObj(d.settings)) for (const id of Object.keys(d.settings)) {
+        const st = d.settings[id]; if (!isObj(st) || !safeId(id)) continue;
+        st.id = id; delete st.table; cleanDeep(st, 0); DB.settings[id] = normalizeSetting(st); ns++;
+      }
+      if (isObj(d.chars)) for (const id of Object.keys(d.chars)) {
+        const c = d.chars[id]; if (!isObj(c) || !safeId(id)) continue;
+        c.id = id; delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; cleanDeep(c, 0); cleanPortrait(c); DB.chars[id] = c; nc++;
+      }
+      if (isObj(d.gm)) for (const id of Object.keys(d.gm)) {
+        if (!isObj(d.gm[id]) || !safeId(id)) continue;
+        cleanDeep(d.gm[id], 0); DB.gm[id] = normalizeGM(d.gm[id]);
+      }
+      loadAfterImport(); toast(`Backup merged: ${plural(ns, 'setting')}, ${plural(nc, 'character')}.`);
     }, 'Merge');
   } else if (o.type === 'setting' || o.type === 'pack') {
-    const s = d.setting; if (!s) return toast('No setting found in that file.', 'bad');
+    const s = d.setting; if (!isObj(s)) return toast('No setting found in that file.', 'bad');
+    if (!safeId(s.id)) s.id = uid('s_');
+    delete s.table; cleanDeep(s, 0);
     const go = (replace) => {
-      if (!replace && DB.settings[s.id]) { s.id = uid('s_'); s.name += ' (copy)'; }
+      if (!replace && DB.settings[s.id]) { s.id = uid('s_'); s.name = asStr(s.name) + ' (copy)'; }
       DB.settings[s.id] = normalizeSetting(s); DB.ui.settingId = s.id; DB.ui.tab = s.lock ? 'chars' : 'designer';
       loadAfterImport(); toast(s.lock ? 'Player pack imported. Make your character!' : 'Setting imported');
     };
@@ -1125,21 +1266,33 @@ function importText(text) {
       $('#impRep').onclick = () => { closeModal(); go(true); };
     } else go(true);
   } else if (o.type === 'character') {
-    const c = d.character; if (!c) return toast('No character found in that file.', 'bad');
+    const c = d.character; if (!isObj(c)) return toast('No character found in that file.', 'bad');
+    if (!safeId(c.id)) c.id = uid('c_');
+    cleanDeep(c, 0); cleanPortrait(c);
     const finish = () => {
-      if (DB.chars[c.id]) { /* replace same character */ }
-      DB.chars[c.id] = c; const S = DB.settings[c.settingId]; if (S) normalizeChar(c, S);
-      if (typeof netClaim === 'function') netClaim(c, S); else { delete c.table; delete c.owner; }
+      const S = DB.settings[c.settingId];
+      if (S) normalizeChar(c, S);
+      if (typeof netClaim === 'function') netClaim(c, S); else { delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; }
+      DB.chars[c.id] = c;
       DB.ui.settingId = c.settingId; DB.ui.charId = c.id; DB.ui.tab = 'chars'; DB.ui.cview = 'file';
       loadAfterImport(); toast('Character imported');
     };
-    if (!DB.settings[c.settingId]) {
-      if (d.setting) { DB.settings[d.setting.id] = normalizeSetting(d.setting); c.settingId = d.setting.id; finish(); toast('Its setting was added too'); }
-      else toast('This character\'s setting isn\'t in your vault. Import the setting first.', 'bad');
-    } else finish();
+    const go = () => {
+      if (!DB.settings[c.settingId]) {
+        if (isObj(d.setting)) {
+          const es = d.setting;
+          if (!safeId(es.id)) es.id = uid('s_');
+          if (DB.settings[es.id]) { c.settingId = es.id; } // keep the vault copy; never silently overwrite it
+          else { delete es.table; cleanDeep(es, 0); DB.settings[es.id] = normalizeSetting(es); c.settingId = es.id; toast('Its setting was added too'); }
+          finish();
+        } else toast('This character\'s setting isn\'t in your vault. Import the setting first.', 'bad');
+      } else finish();
+    };
+    if (DB.chars[c.id]) confirmBox(`You already have ${asStr(DB.chars[c.id].name) || 'a character'} with this ID. Replace them with the imported version?`, go, 'Replace');
+    else go();
   } else toast('Unknown file type.', 'bad');
 }
-function loadAfterImport() { Object.values(DB.settings).forEach(normalizeSetting); Object.values(DB.chars).forEach(c => { const s = DB.settings[c.settingId]; if (s) normalizeChar(c, s); }); save(); render(); }
+function loadAfterImport() { Object.values(DB.settings).forEach(normalizeSetting); Object.values(DB.chars).forEach(c => { const s = DB.settings[c.settingId]; if (s) normalizeChar(c, s); }); Object.values(DB.gm).forEach(normalizeGM); doSave(); render(); }
 function isLocked(S) { return !!(S && S.lock); }
 
 /* ============ Budget engine: track & warn (never blocks) ============ */
@@ -1205,6 +1358,7 @@ function budget(S, c) {
           const b = idx(B(t, i)), v = idx(R(t)), free = Math.min(hl[t.id] || 0, Math.max(0, idx(cap) - b));
           spent += Math.max(0, v - b - free);
           if (v < b + free && free) g.warns.push(`${t.name}: highlight step not applied yet (should be at least ${dlabel(dieAt(b + free))}).`);
+          if (!R(t)) g.warns.push(`${t.name || 'A trait'} has no rating.`);
           if (R(t) > cap) g.warns.push(`${t.name} is above the starting cap of d${cap}.`);
           if (set.split && R(t) > 6) g.warns.push(`${t.name}: with the skill/specialty split, ratings above d6 must be specialties.`);
         });
@@ -1224,15 +1378,15 @@ function budget(S, c) {
     } else if (set.kind === 'open') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
       const cap = +cr.cap || 12;
-      if (cr.mode === 'peaks') g.rows.push(peaksCheck(list.map(e => +e.die), cr));
+      if (cr.mode === 'peaks') g.rows.push(peaksCheck(list.map(e => dieAt(idx(e.die) - (hl[e.id] || 0))), cr));
       else if (cr.mode === 'count') g.rows.push(mkRow('Entries', list.length, +cr.count || 0));
       else if (cr.mode === 'pool') {
         let cost = 0;
-        list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6)); });
+        list.forEach(e => { if (e.granted) return; cost += (cr.entryCost == null ? 1 : +cr.entryCost) + Math.max(0, idx(e.die) - idx(cr.startDie || 6) - (hl[e.id] || 0)); });
         payPool(set.name, cost);
         g.rows.push({ label: 'Paid from ' + S.creation.poolName.toLowerCase(), have: cost, need: '', state: 'info', text: true });
       }
-      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
+      list.forEach(e => { if (+e.die > cap) g.warns.push(`${e.name} is above the starting cap of d${cap}.`); if (cr.mode === 'pool' && +e.die && +e.die < (cr.startDie || 6)) g.warns.push(`${e.name} starts below d${cr.startDie || 6}.`); (e.sfx || []).forEach(x => { if (x.unlocked) sfxUsed++; }); });
       if (set.statements) { const n = list.filter(e => (e.statement || '').trim()).length; if (list.length && n < list.length) g.rows.push(mkRow('Statements written', n, list.length)); }
     } else if (set.kind === 'resources') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
@@ -1241,6 +1395,8 @@ function budget(S, c) {
         const k = 1 + Math.max(0, (+e.count || 2) - 2) + Math.max(0, idx(e.die) - idx(6));
         cost += k;
         if (k > 2) g.warns.push(`${e.name}: more than 2 points in one resource isn't recommended.`);
+        if ((+e.count || 0) < 2) g.warns.push(`${e.name}: a resource starts as two dice.`);
+        if (+e.die && +e.die < 6) g.warns.push(`${e.name}: resource dice start at d6.`);
         if ((e.tags || []).filter(x => x.trim()).length < 2) g.warns.push(`${e.name}: give it two tags.`);
       });
       payPool(set.name, cost);
@@ -1252,7 +1408,7 @@ function budget(S, c) {
       list.forEach(ps => {
         if ((ps.sfx || []).length < (+cr.sfxPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.sfxPerSet} SFX.`);
         if ((ps.limits || []).length < (+cr.limitsPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.limitsPerSet} limit${cr.limitsPerSet > 1 ? 's' : ''}.`);
-        (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
+        (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1 - (hl[p.id] || 0)); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
       });
       const baseline = list.length ? (list.length + 1) * 2 : 0;
       g.rows.push(mkRow('Power steps (d8 = 2)', value, baseline, 'atmost', 'Free: d8 powers equal to sets + 1. Extra steps use creation points.'));
@@ -1403,7 +1559,7 @@ let RO = false;        // read-only rendering flag
 
 function curS() { return DB.settings[DB.ui.settingId] || null; }
 function curC() { const c = DB.chars[DB.ui.charId]; return c && c.settingId === DB.ui.settingId ? c : null; }
-function curG() { const s = curS(); if (!s) return null; if (!DB.gm[s.id]) DB.gm[s.id] = newGM(s); return DB.gm[s.id]; }
+function curG() { const s = curS(); if (!s) return null; if (!isObj(DB.gm[s.id])) DB.gm[s.id] = newGM(s); return normalizeGM(DB.gm[s.id]); }
 function rootObj(r) { return r === 'S' ? curS() : r === 'C' ? curC() : r === 'G' ? curG() : r === 'U' ? DB.ui : r === 'P' ? POOL : r === 'N' ? DB.net : null; }
 
 function brandMark(size = 30) {
@@ -1452,11 +1608,11 @@ function renderBar() {
   if (APP_MODE === 'play') return renderPlayBar(S, tabs, dark);
   $('#bar').innerHTML = `<div class="appbar-in">
     <button class="brand" data-act="go" data-tab="vault" aria-label="Prime Forge vault">${brandMark()}<b>PRIME<span>·</span>FORGE</b></button>
-    ${settings.length ? `<label class="setswitch"><span class="sr" hidden>Setting</span><select data-act-change="pickSetting" aria-label="Current setting">
+    ${settings.length ? `<label class="setswitch"><span class="sr" hidden>Setting</span><select data-act-change="pickSetting" aria-label="Current setting" title="${esc(S ? (S.name || 'Untitled') : 'Choose a setting')}">
       ${S ? '' : '<option value="">Choose a setting…</option>'}
-      ${settings.map(s => `<option value="${s.id}" ${S && S.id === s.id ? 'selected' : ''}>${esc(s.name || 'Untitled')}${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? ' (online)' : s.lock ? ' (player pack)' : ''}</option>`).join('')}
+      ${settings.map(s => `<option value="${esc(s.id)}" ${S && S.id === s.id ? 'selected' : ''}>${esc(s.name || 'Untitled')}${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? ' (online)' : s.lock ? ' (player pack)' : ''}</option>`).join('')}
     </select></label>` : ''}
-    <nav class="tabs" aria-label="Sections">${tabs.map(t => `<button class="tab" data-act="go" data-tab="${t.id}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('')}</nav>
+    <nav class="tabs" aria-label="Sections">${tabs.map(t => `<button class="tab" data-act="go" data-tab="${esc(t.id)}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('')}</nav>
     <div class="bar-right">${typeof netBadge === 'function' ? netAskPill() + netBadge() : ''}
       <button class="icon-btn" data-act="toggleTheme" title="Switch to ${dark ? 'Handbook (light)' : 'Neon (dark)'} theme" aria-label="Switch theme">${dark ? '☀' : '☾'}</button>
     </div></div>`;
@@ -1487,7 +1643,7 @@ function parseVal(el) {
   const t = el.dataset.type;
   if (el.type === 'checkbox') return el.checked;
   const v = el.value;
-  if (t === 'num') { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  if (t === 'num') { const n = parseFloat(v); return isNaN(n) ? 0 : clamp(n, -9999, 9999); }
   if (t === 'lines') return v.split('\n').map(s => s.trim()).filter(Boolean);
   if (t === 'csv') return v.split(',').map(s => s.trim()).filter(Boolean);
   if (t === 'csvnum') return v.split(/[,\s]+/).map(s => parseInt(String(s).replace(/^d/i, ''), 10)).filter(n => DICE.includes(n));
@@ -1500,6 +1656,8 @@ function onBind(e) {
   if (e.type === 'input' && discrete) return;
   if (e.type === 'change' && !discrete) return;   // text already handled on input
   const [r, ...p] = el.dataset.bind.split('.');
+  if (r === 'S' && isLocked(curS())) return;
+  if (r === 'C' && typeof netReadOnly === 'function' && netReadOnly(curC())) return;
   const root = rootObj(r); if (!root) return;
   setPath(root, p.join('.'), parseVal(el));
   if (r === 'S' || r === 'C') touch(root); else save();
@@ -1526,8 +1684,9 @@ function onChangeAct(e) {
 A.closeModal = () => closeModal();
 A.go = el => { DB.ui.tab = el.dataset.tab; if (el.dataset.sec) DB.ui.dsec = el.dataset.sec; if (el.dataset.cview) DB.ui.cview = el.dataset.cview; window.scrollTo(0, 0); render(); };
 A.toggleTheme = () => { DB.ui.theme = effectiveDark() ? 'light' : 'dark'; save(); render(); };
-A.pickSetting = el => { if (APP_MODE === 'play') { DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = el.value ? 'chars' : 'home'; window.scrollTo(0, 0); return render(); }
-  DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; if (DB.ui.tab === 'vault') DB.ui.tab = curS() && isLocked(curS()) ? 'chars' : 'designer'; render(); };
+function clearPoolAll() { POOL = { own: [], opp: [], res: [], last: null, opRoll: null, scale: 0, oppScale: 0, staticDiff: null, charId: null }; }
+A.pickSetting = el => { clearPoolAll(); if (APP_MODE === 'play') { DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = el.value ? 'chars' : 'home'; window.scrollTo(0, 0); return render(); }
+  DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; if (DB.ui.tab === 'vault' || (curS() && isLocked(curS()) && ['designer', 'gm'].includes(DB.ui.tab))) DB.ui.tab = curS() && isLocked(curS()) ? 'chars' : 'designer'; render(); };
 
 /* data-act helpers that mutate a path generically */
 function rootAndPath(el) { const [r, ...p] = el.dataset.path.split('.'); return [rootObj(r), p.join('.'), r]; }
@@ -1547,18 +1706,23 @@ function refreshDiePick(el, root, p) {
   refreshLive();
 }
 A.pushItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p) || []; let item = el.dataset.item ? JSON.parse(el.dataset.item) : {}; if (item && typeof item === 'object' && !Array.isArray(item)) item = Object.assign({ id: uid('i_') }, item); arr.push(item); setPath(root, p, arr); if (r === 'S' || r === 'C') touch(root); render(); };
-A.delItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); const i = +el.dataset.i; const go = () => { arr.splice(i, 1); if (r === 'S' || r === 'C') touch(root); render(); }; if (el.dataset.confirm) confirmBox(el.dataset.confirm, go, 'Remove'); else go(); };
+A.delItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); if (!Array.isArray(arr)) return; const i = +el.dataset.i; const item = arr[i];
+  const go = () => { arr.splice(i, 1); if (r === 'S' || r === 'C') touch(root); render(); };
+  const filled = item && typeof item === 'object' && Object.values(item).some(v => typeof v === 'string' && v.trim().length > 1);
+  if (el.dataset.confirm) confirmBox(el.dataset.confirm, go, 'Remove');
+  else if (filled) confirmBox(`Remove ${item.name ? '“' + item.name + '”' : 'this item'}? This can't be undone.`, go, 'Remove');
+  else go(); };
 A.moveItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); moveItem(arr, +el.dataset.i, +el.dataset.dir); if (r === 'S' || r === 'C') touch(root); render(); };
 A.toggleVal = el => { const [root, p, r] = rootAndPath(el); setPath(root, p, !getPath(root, p)); if (r === 'S' || r === 'C') touch(root); render(); };
-A.bump = el => { const [root, p, r] = rootAndPath(el); const v = (+getPath(root, p) || 0) + (+el.dataset.n); const min = el.dataset.min != null ? +el.dataset.min : -Infinity; setPath(root, p, Math.max(min, v)); if (r === 'S' || r === 'C') touch(root); render(); };
+A.bump = el => { const [root, p, r] = rootAndPath(el); const v = (+getPath(root, p) || 0) + (+el.dataset.n); const min = el.dataset.min != null ? +el.dataset.min : -99; const max = el.dataset.max != null ? +el.dataset.max : 999; setPath(root, p, clamp(v, min, max)); if (r === 'S' || r === 'C') touch(root); render(); };
 
 /* ---------- small components ---------- */
 function dis() { return RO ? ' disabled' : ''; }
 function bindAttr(path, extra = '') { return `data-bind="${esc(path)}"${extra ? ' ' + extra : ''}${dis()}`; }
 function inp(path, val, { ph = '', cls = '', type = 'text', re = false, extra = '' } = {}) {
-  return `<input type="${type}" class="${cls}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph)}" ${bindAttr(path)} ${type === 'number' ? 'data-type="num"' : ''} ${re ? 'data-re' : ''} ${extra}>`;
+  return `<input type="${type}" class="${cls}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph)}" ${ph ? `aria-label="${esc(ph)}"` : ''} ${type === 'number' ? 'min="0" step="1"' : ''} ${bindAttr(path)} ${type === 'number' ? 'data-type="num"' : ''} ${re ? 'data-re' : ''} ${extra}>`;
 }
-function area(path, val, { ph = '', rows = 2, re = false, cls = '' } = {}) { return `<textarea rows="${rows}" class="${cls}" placeholder="${esc(ph)}" ${bindAttr(path)} ${re ? 'data-re' : ''}>${esc(val || '')}</textarea>`; }
+function area(path, val, { ph = '', rows = 2, re = false, cls = '' } = {}) { return `<textarea rows="${rows}" class="${cls}" placeholder="${esc(ph)}" ${ph ? `aria-label="${esc(ph)}"` : ''} ${bindAttr(path)} ${re ? 'data-re' : ''}>${esc(val || '')}</textarea>`; }
 function sel(path, val, options, { re = true, num = false, extra = '' } = {}) {
   return `<select ${bindAttr(path)} ${re ? 'data-re' : ''} ${num ? 'data-type="num"' : ''} ${extra}>${options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
 }
@@ -1634,14 +1798,14 @@ VIEWS.vault = () => {
     return `<article class="scard"><div class="top">${emblem(s)}<div class="grow"><h3>${esc(s.name || 'Untitled setting')}</h3>${s.tagline ? `<div class="tl">${esc(s.tagline)}</div>` : ''}</div></div>
       <div class="meta">${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? '<span class="tag ok">Online table</span>' : s.lock ? '<span class="tag">Player pack</span>' : ''}<span class="tag ink">${plural(n, 'character')}</span>${primes.map(p => `<span class="tag ink">${esc(p)}</span>`).join('')}</div>
       <div class="foot">
-        ${s.lock ? '' : `<button class="btn small" data-act="openSetting" data-id="${s.id}" data-tab="designer">Design</button>`}
-        <button class="btn ${s.lock ? '' : 'ghost'} small" data-act="openSetting" data-id="${s.id}" data-tab="chars">Characters</button>
-        <button class="btn quiet small" data-act="settingMenu" data-id="${s.id}">More…</button>
+        ${s.lock ? '' : `<button class="btn small" data-act="openSetting" data-id="${esc(s.id)}" data-tab="designer">Design</button>`}
+        <button class="btn ${s.lock ? '' : 'ghost'} small" data-act="openSetting" data-id="${esc(s.id)}" data-tab="chars">Characters</button>
+        <button class="btn quiet small" data-act="settingMenu" data-id="${esc(s.id)}">More…</button>
       </div></article>`;
   }).join('');
   const ccards = chars.slice(0, 12).map(c => {
     const s = DB.settings[c.settingId];
-    return `<button class="ccard" data-act="openChar" data-id="${c.id}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${[c.concept, s && s.name].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
+    return `<button class="ccard" data-act="openChar" data-id="${esc(c.id)}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${[c.concept, s && s.name].filter(Boolean).map(esc).join(' · ')}</div></div></button>`;
   }).join('');
   return head + `<h2>Settings</h2><div class="vault-grid">${scards}</div>
     ${chars.length ? `<hr class="rule"><h2>Recent characters</h2><div class="vault-grid">${ccards}</div>` : ''}
@@ -1649,7 +1813,7 @@ VIEWS.vault = () => {
 };
 function portraitDot(c) {
   const ini = (c.name || '?').trim().slice(0, 1).toUpperCase();
-  return `<span class="pt">${c.portrait ? `<img src="${c.portrait}" alt="">` : esc(ini)}</span>`;
+  return `<span class="pt">${c.portrait ? `<img src="${esc(c.portrait)}" alt="">` : esc(ini)}</span>`;
 }
 A.newSetting = () => {
   promptBox('New setting', 'Setting name', '', name => {
@@ -1667,17 +1831,17 @@ A.importFile = () => {
   $('#impGo').onclick = () => { const t = $('#impTxt').value.trim(); if (!t) return toast('Paste the file text first.', 'bad'); closeModal(); importText(t); };
 };
 A.exportBackup = () => exportBackup();
-A.openSetting = el => { DB.ui.settingId = el.dataset.id; DB.ui.tab = el.dataset.tab; DB.ui.charId = null; DB.ui.cview = 'list'; window.scrollTo(0, 0); render(); };
+A.openSetting = el => { if (DB.ui.settingId !== el.dataset.id) clearPoolAll(); DB.ui.settingId = el.dataset.id; DB.ui.tab = el.dataset.tab; DB.ui.charId = null; DB.ui.cview = 'list'; window.scrollTo(0, 0); render(); };
 A.openChar = el => { const c = DB.chars[el.dataset.id]; if (!c) return; DB.ui.settingId = c.settingId; DB.ui.charId = c.id; DB.ui.tab = 'chars'; DB.ui.cview = 'file'; window.scrollTo(0, 0); render(); };
 A.settingMenu = el => {
   const s = DB.settings[el.dataset.id]; if (!s) return;
   openModal(s.name || 'Setting', `<div class="stack">
-    <div class="row"><button class="btn ghost" data-act="expSetting" data-id="${s.id}">Export setting</button><span class="small muted">Editable copy, for you or a co-GM.</span></div>
-    ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="expPack" data-id="${s.id}">Export player pack</button><span class="small muted">Locked copy players import to make characters.</span></div>`}
+    <div class="row"><button class="btn ghost" data-act="expSetting" data-id="${esc(s.id)}">Export setting</button><span class="small muted">${s.lock ? 'Locked copy, same as this pack.' : 'Editable copy, for you or a co-GM.'}</span></div>
+    ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="expPack" data-id="${esc(s.id)}">Export player pack</button><span class="small muted">Locked copy players import to make characters.</span></div>`}
     ${s.lock ? '' : `<div class="row"><button class="btn ghost" data-act="go" data-tab="online">Play online…</button><span class="small muted">Open a live table your players join with a link.</span></div>`}
-    <div class="row"><button class="btn ghost" data-act="dupSetting" data-id="${s.id}">Duplicate</button><span class="small muted">A new editable copy without characters.</span></div>
-    ${s.lock ? `<div class="row"><button class="btn ghost" data-act="unlockSetting" data-id="${s.id}">Unlock editing</button><span class="small muted">Needs the pack's passphrase if it has one.</span></div>` : ''}
-    <div class="row"><button class="btn danger" data-act="delSetting" data-id="${s.id}">Delete setting</button><span class="small muted">Also deletes its ${plural(charsOf(s).length, 'character')}.</span></div>
+    <div class="row"><button class="btn ghost" data-act="dupSetting" data-id="${esc(s.id)}">Duplicate</button><span class="small muted">${s.lock ? 'A new locked copy without characters.' : 'A new editable copy without characters.'}</span></div>
+    ${s.lock ? `<div class="row"><button class="btn ghost" data-act="unlockSetting" data-id="${esc(s.id)}">Unlock editing</button><span class="small muted">Needs the pack's passphrase if it has one.</span></div>` : ''}
+    <div class="row"><button class="btn danger" data-act="delSetting" data-id="${esc(s.id)}">Delete setting</button><span class="small muted">Also deletes its ${plural(charsOf(s).length, 'character')}.</span></div>
   </div>`);
 };
 A.expSetting = el => { closeModal(); exportSetting(DB.settings[el.dataset.id], false); };
@@ -1688,7 +1852,7 @@ A.expPack = el => {
     { actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="packGo">Export pack</button>` });
   $('#packGo').onclick = () => { const p = $('#packPass').value.trim(); closeModal(); exportSetting(s, true, p); };
 };
-A.dupSetting = el => { const s = clone(DB.settings[el.dataset.id]); s.id = uid('s_'); s.name += ' (copy)'; s.lock = null; delete s.table; s.created = s.updated = now(); DB.settings[s.id] = s; closeModal(); save(); render(); toast('Setting duplicated'); };
+A.dupSetting = el => { const s = clone(DB.settings[el.dataset.id]); s.id = uid('s_'); s.name += ' (copy)'; delete s.table; s.created = s.updated = now(); DB.settings[s.id] = s; closeModal(); save(); render(); toast('Setting duplicated'); };
 A.unlockSetting = el => {
   const s = DB.settings[el.dataset.id] || curS(); closeModal();
   if (!s.lock) return;
@@ -1738,7 +1902,7 @@ VIEWS.designer = () => {
   const S = curS(); if (!S) return VIEWS.vault();
   const secs = dsecs(S);
   if (!secs.some(x => x.id === DB.ui.dsec)) DB.ui.dsec = 'identity';
-  const nav = secs.map(x => x.grp ? `<div class="grp">${esc(x.grp)}</div>` : `<button data-act="dsec" data-id="${x.id}" aria-current="${DB.ui.dsec === x.id}"><span>${esc(x.label)}</span><span class="cnt">${x.cnt || ''}</span></button>`).join('');
+  const nav = secs.map(x => x.grp ? `<div class="grp">${esc(x.grp)}</div>` : `<button data-act="dsec" data-id="${esc(x.id)}" aria-current="${DB.ui.dsec === x.id}"><span>${esc(x.label)}</span><span class="cnt">${x.cnt || ''}</span></button>`).join('');
   const body = (DSEC[DB.ui.dsec] || DSEC.identity)(S);
   return `<div class="pagehead"><div class="row">${emblem(S, 54)}<div><h1>${esc(S.name || 'Untitled setting')}</h1><p class="lede" style="margin-top:2px">Setting designer</p></div></div>
     <div class="acts"><button class="btn ghost" data-act="go" data-tab="chars">Characters</button><button class="btn quiet" data-act="previewBlank">Blank character file</button></div></div>
@@ -1788,7 +1952,7 @@ function setBlock(S, set, i) {
       ${set.traits.map((t, j) => `<div class="traitrow"><span class="num">${j + 1}</span>
         <input value="${esc(t.name)}" placeholder="Trait name" ${bindAttr(`${p}.traits.${j}.name`)} data-re>
         <input class="tdesc" value="${esc(t.desc)}" placeholder="What it covers" ${bindAttr(`${p}.traits.${j}.desc`)}>
-        <span class="row" style="gap:0">${set.sfx ? `<button class="btn quiet small" data-act="openToggle" data-k="${t.id}">${T(S, 'sfx')} ${t.sfx.length || ''}</button>` : ''}${moveBtns(`${p}.traits`, j)}<button class="icon-btn sm" data-act="delItem" data-path="${p}.traits" data-i="${j}" aria-label="Remove trait">✕</button></span></div>
+        <span class="row" style="gap:0">${set.sfx ? `<button class="btn quiet small" data-act="openToggle" data-k="${esc(t.id)}">${T(S, 'sfx')} ${t.sfx.length || ''}</button>` : ''}${moveBtns(`${p}.traits`, j)}<button class="icon-btn sm" data-act="delItem" data-path="${p}.traits" data-i="${j}" aria-label="Remove trait">✕</button></span></div>
         ${set.sfx && OPEN[t.id] ? `<div style="margin:4px 0 10px 36px">${sfxEditor(`${p}.traits.${j}.sfx`, t.sfx, S)}</div>` : ''}`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="addTrait" data-i="${i}">Add trait</button><button class="btn quiet small" data-act="bulkTraits" data-i="${i}">Paste a list</button>
       ${set.flavor === 'roles' && (set.traits.length < 3 || set.traits.length > 6) ? '<span class="small" style="color:var(--warn)">Roles work best with 3 to 6 entries.</span>' : ''}</div>`;
@@ -2064,7 +2228,7 @@ const MOD_EXTRA = {
       h += `<section class="sec"><h3>Life points formula</h3><p class="prose small">Add two traits that reflect hardiness, will or stamina. The handbook's example: a physical attribute plus the highest of three toughness skills.</p>
         <div class="g2"><label class="fld"><span>Base trait</span>${sel('S.life.a', S.life.a, [['', 'Choose']].concat(refs.map(r => [r.key, r.label])))}</label>
         <label class="fld"><span>Flat bonus</span>${inp('S.life.flat', S.life.flat, { type: 'number' })}</label></div>
-        <div class="lbl" style="margin-top:10px">Plus the highest of</div><div class="g3" style="margin-top:4px">${refs.map(r => `<label class="check"><input type="checkbox" class="bubble" ${S.life.best.includes(r.key) ? 'checked' : ''} data-act="lifeBest" data-key="${r.key}"${dis()}><span class="small">${esc(r.label)}</span></label>`).join('') || '<span class="small muted">Add fixed trait sets first.</span>'}</div></section>`;
+        <div class="lbl" style="margin-top:10px">Plus the highest of</div><div class="g3" style="margin-top:4px">${refs.map(r => `<label class="check"><input type="checkbox" class="bubble" ${S.life.best.includes(r.key) ? 'checked' : ''} data-act="lifeBest" data-key="${esc(r.key)}"${dis()}><span class="small">${esc(r.label)}</span></label>`).join('') || '<span class="small muted">Add fixed trait sets first.</span>'}</div></section>`;
     }
     return h;
   },
@@ -2115,7 +2279,7 @@ DSEC.creation = S => {
     <div class="g3"><label class="fld"><span>Name of the shared points</span>${inp('S.creation.poolName', S.creation.poolName, { re: true })}</label>
     <label class="fld"><span>Points per character</span>${inp('S.creation.pool', S.creation.pool, { type: 'number' })}</label>
     <label class="fld"><span>${esc(T(S, 'sfx'))} unlocked at creation</span>${inp('S.creation.sfxUnlocks', S.creation.sfxUnlocks, { type: 'number' })}<small>Beyond each ${esc(T(S, 'distinction').toLowerCase())}'s free Hinder.</small></label></div>
-    <p class="small muted">${esc(S.creation.poolName)} pay for: ${payers.length ? esc(payers.join(', ')) : 'nothing yet (add signature assets, specialties, resources or power sets)'}. The handbook gives 5 points for specialties and signature assets ${refTag('p.71')}.</p></section>
+    <p class="small muted">${esc(S.creation.poolName)} pay for: ${payers.length ? esc(payers.join(', ')) : 'nothing yet (add signature assets, specialties, resources or power sets)'}. The handbook gives 5 points for specialties and signature assets ${refTag('p.70')}.</p></section>
     <section class="sec"><h2>Per-set rules</h2><table class="tbl"><tr><th>Set</th><th>At creation</th></tr>${rules}</table>
     <p class="small muted" style="margin-top:6px">Change these on each set in <button class="linkbtn" data-act="dsec" data-id="traits">Trait sets</button>.</p></section>${stages}`;
 };
@@ -2174,7 +2338,7 @@ DSEC.review = S => {
     </section>
     <section class="sec"><h3>Try it</h3><div class="row"><button class="btn" data-act="go" data-tab="chars">Build a character</button><button class="btn ghost" data-act="previewBlank">Preview blank character file</button><button class="btn quiet" data-act="go" data-tab="rules">Read the rules summary</button></div></section>
     <section class="sec"><h3>Share</h3><p class="prose small">A <b>player pack</b> is a locked copy: players can read the setting guide and build characters, but can't change rules or see the GM table. They send their characters back as files you import.</p>
-    <div class="row"><button class="btn" data-act="expPack" data-id="${S.id}">Export player pack</button><button class="btn ghost" data-act="expSetting" data-id="${S.id}">Export editable setting</button></div></section>`;
+    <div class="row"><button class="btn" data-act="expPack" data-id="${esc(S.id)}">Export player pack</button><button class="btn ghost" data-act="expSetting" data-id="${esc(S.id)}">Export editable setting</button></div></section>`;
 };
 A.previewBlank = () => { DB.ui.tab = 'chars'; DB.ui.cview = 'blank'; window.scrollTo(0, 0); render(); };
 
@@ -2183,7 +2347,7 @@ function lockBanner(S) {
   const nb = typeof netLockBanner === 'function' ? netLockBanner(S) : '';
   if (nb || (typeof netT === 'function' && netT(S))) return nb;
   if (!isLocked(S)) return '';
-  return `<div class="lockbanner"><div><b>Player pack.</b> <span class="small">The rules are locked; you can build and play characters.</span></div><button class="btn quiet small" data-act="unlockSetting" data-id="${S.id}">Unlock (GM)</button></div>`;
+  return `<div class="lockbanner"><div><b>Player pack.</b> <span class="small">The rules are locked; you can build and play characters.</span></div><button class="btn quiet small" data-act="unlockSetting" data-id="${esc(S.id)}">Unlock (GM)</button></div>`;
 }
 VIEWS.chars = () => {
   const S = curS(); if (!S) return VIEWS.vault();
@@ -2202,10 +2366,10 @@ function charList(S) {
     ${S.creation.methods.pathways ? '<button class="btn quiet" data-act="go" data-tab="chars" data-cview="map">Pathways map</button>' : ''}<button class="btn quiet" data-act="previewBlank">Blank file</button></div></div>
     ${list.length ? `<div class="vault-grid">${list.map(c => {
       const b = budget(S, c);
-      return `<div class="card"><button class="ccard" style="border:0;padding:0;box-shadow:none" data-act="openChar" data-id="${c.id}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${esc(c.concept || (c.player ? 'Played by ' + c.player : ''))}</div></div></button>
+      return `<div class="card"><button class="ccard" style="border:0;padding:0;box-shadow:none" data-act="openChar" data-id="${esc(c.id)}">${portraitDot(c)}<div class="grow"><div class="nm">${esc(c.name || 'Unnamed character')}</div><div class="cn">${esc(c.concept || (c.player ? 'Played by ' + c.player : ''))}</div></div></button>
         ${netCharTag(c) ? `<div class="row" style="margin-top:8px;gap:6px">${netCharTag(c)}</div>` : ''}
         <div class="row" style="margin-top:10px">${netReadOnly(c) ? '' : b.issues ? `<span class="tag">${plural(b.issues, 'thing')} to check</span>` : '<span class="tag ok">Within budget</span>'}<span class="grow"></span>
-        ${netReadOnly(c) ? '' : `<button class="btn quiet small" data-act="charGo" data-id="${c.id}" data-cview="build">Build</button>`}<button class="btn small" data-act="charGo" data-id="${c.id}" data-cview="file">File</button></div></div>`;
+        ${netReadOnly(c) ? '' : `<button class="btn quiet small" data-act="charGo" data-id="${esc(c.id)}" data-cview="build">Build</button>`}<button class="btn small" data-act="charGo" data-id="${esc(c.id)}" data-cview="file">File</button></div></div>`;
     }).join('')}</div>` : `<div class="empty"><h3>No characters yet</h3><p class="prose" style="margin:6px auto 14px">Make the first one. The builder tracks this setting's budgets as you go.</p><button class="btn" data-act="newChar">New character</button></div>`}`;
 }
 A.newChar = () => { const S = curS(); const c = newChar(S); netClaim(c, S); DB.chars[c.id] = c; DB.ui.charId = c.id; DB.ui.cview = 'build'; DB.ui.tab = 'chars'; save(); window.scrollTo(0, 0); render(); };
@@ -2218,7 +2382,7 @@ A.charMenu = () => {
     <div class="row"><button class="btn ghost" data-act="expChar">Export character</button><span class="small muted">Send it to your GM, or keep a copy.</span></div>
     <div class="row"><button class="btn ghost" data-act="dupChar">${ro ? 'Make my own copy' : 'Duplicate'}</button></div>
     ${NT && NT.role === 'gm' ? `<div class="row"><button class="btn ghost" data-act="netHandAsk">Hand to a player…</button><span class="small muted">${esc(C.ownerName ? 'Now: ' + C.ownerName : '')}</span></div>
-    <div class="row"><button class="btn ghost" data-act="netHide" data-id="${C.id}" data-v="${C.hidden ? 0 : 1}">${C.hidden ? 'Show to players' : 'Hide from players'}</button><span class="small muted">${C.hidden ? 'Only you can see it now.' : 'For NPCs and secrets.'}</span></div>` : ''}
+    <div class="row"><button class="btn ghost" data-act="netHide" data-id="${esc(C.id)}" data-v="${C.hidden ? 0 : 1}">${C.hidden ? 'Show to players' : 'Hide from players'}</button><span class="small muted">${C.hidden ? 'Only you can see it now.' : 'For NPCs and secrets.'}</span></div>` : ''}
     ${ro ? '' : `<div class="row"><button class="btn danger" data-act="delChar">Delete character</button>${NT ? '<span class="small muted">Also removes it from the table.</span>' : ''}</div>`}</div>`);
 };
 A.expChar = () => { closeModal(); exportChar(curC()); };
@@ -2238,7 +2402,7 @@ function builderView(S, C) {
     <div class="split-r"><div class="bmain">`;
   // who
   out += `<div class="bstage"><div class="sh"><h2>Who they are</h2></div>
-    <div class="row top" style="gap:18px"><button class="portrait-drop" data-act="portrait" aria-label="Upload portrait">${C.portrait ? `<img src="${C.portrait}" alt="Portrait">` : 'Add portrait'}</button>
+    <div class="row top" style="gap:18px"><button class="portrait-drop" data-act="portrait" aria-label="Upload portrait">${C.portrait ? `<img src="${esc(C.portrait)}" alt="Portrait">` : 'Add portrait'}</button>
     <div class="grow stack"><div class="g2"><label class="fld"><span>Name</span>${inp('C.name', C.name, { re: true, ph: 'Character name' })}</label><label class="fld"><span>Player</span>${inp('C.player', C.player)}</label></div>
     <label class="fld"><span>Concept</span>${inp('C.concept', C.concept, { ph: 'A short pitch for the character' })}</label></div></div>
     <div class="g2" style="margin-top:12px"><label class="fld"><span>Description</span>${area('C.desc', C.desc, { rows: 3, ph: 'Look, manner, voice' })}</label><label class="fld"><span>History</span>${area('C.history', C.history, { rows: 3, ph: 'Where they came from' })}</label></div>
@@ -2304,7 +2468,7 @@ function archetypePanel(S, C) {
   const cur = byId(S.lib.archetypes, C.archetypeId);
   const sig = S.sets.find(x => x.flavor === 'sigassets');
   return `<div class="stack">${S.lib.archetypes.map(a => `<div class="entry" style="${cur && cur.id === a.id ? 'border-color:var(--crimson)' : ''}"><div class="eh"><b class="k" style="font-size:17px;text-transform:uppercase">${esc(a.name || 'Unnamed')}</b><span class="grow"></span>
-      ${cur && cur.id === a.id ? '<span class="tag">Applied</span>' : `<button class="btn small" data-act="applyArch" data-id="${a.id}">Use this archetype</button>`}</div>
+      ${cur && cur.id === a.id ? '<span class="tag">Applied</span>' : `<button class="btn small" data-act="applyArch" data-id="${esc(a.id)}">Use this archetype</button>`}</div>
       ${a.pitch ? `<p class="desc small" style="margin:4px 0 0">${esc(a.pitch)}</p>` : ''}
       ${a.dists && a.dists.length ? `<p class="small" style="margin:4px 0 0">${esc(a.dists.map(d => d.name).filter(Boolean).join(' · '))}</p>` : ''}
       ${cur && cur.id === a.id && sig && (a.sig || []).length ? `<div class="row" style="margin-top:8px"><span class="lbl">Pick a signature asset:</span>${a.sig.map((x, j) => { const has = (C.entries[sig.id] || []).some(e => e.archSig && e.name === x.name); return `<button class="chip click" data-act="archSig" data-j="${j}" aria-pressed="${has}" style="${has ? 'border-color:var(--crimson)' : ''}">${dieSvg(x.die)}${esc(x.name || 'Unnamed')}</button>`; }).join('')}</div>` : ''}
@@ -2426,9 +2590,9 @@ function fixedStage(S, C, set) {
       ${diePick(p, v, { none: cr.mode === 'array' || cr.mode === 'free' })}
       <span class="gd">${esc(g[v] || '')}</span></div>
       ${set.statements ? `<div style="padding:0 0 6px">${inp(`C.stmt.${set.id}.${t.id}.text`, ((C.stmt[set.id] || {})[t.id] || {}).text, { ph: `Statement for ${t.name || 'this trait'}, e.g. “Tough as nails”`, cls: 'bare' })}</div>` : ''}
-      ${set.sfx && (t.sfx || []).length ? `<div style="padding:0 0 6px 6px">${t.sfx.map(x => `<label class="sfxpick"><input type="checkbox" class="bubble" ${C.unlocks[x.id] ? 'checked' : ''} data-act="toggleUnlock" data-id="${x.id}"><span class="small"><b>${esc(x.name)}:</b> ${esc(x.text)}</span></label>`).join('')}</div>` : ''}
+      ${set.sfx && (t.sfx || []).length ? `<div style="padding:0 0 6px 6px">${t.sfx.map(x => `<label class="sfxpick"><input type="checkbox" class="bubble" ${C.unlocks[x.id] ? 'checked' : ''} data-act="toggleUnlock" data-id="${esc(x.id)}"><span class="small"><b>${esc(x.name)}:</b> ${esc(x.text)}</span></label>`).join('')}</div>` : ''}
       ${set.specialties ? `<div class="row" style="padding:0 0 8px 6px;gap:6px">${sp.map(([s, i]) => `<span class="chip">${S.spec.multiLevel ? `<select style="width:auto;padding:1px 4px;font-size:13px" ${bindAttr(`C.specs.${i}.die`)} data-type="num" data-re>${[6, 8, 10, 12].map(d => `<option value="${d}" ${+s.die === d ? 'selected' : ''}>d${d}</option>`).join('')}</select>` : dieSvg(6)}<input style="width:150px;padding:2px 5px;font-size:14px" value="${esc(s.name)}" placeholder="Specialty" ${bindAttr(`C.specs.${i}.name`)}><button class="x" data-act="delItem" data-path="C.specs" data-i="${i}" aria-label="Remove specialty">✕</button></span>`).join('')}
-        <button class="linkbtn" data-act="addSpec" data-set="${set.id}" data-t="${t.id}">+ specialty</button>${set.freeSpec === t.id ? '<span class="small muted">(one free at d6+)</span>' : ''}</div>` : ''}`;
+        <button class="linkbtn" data-act="addSpec" data-set="${esc(set.id)}" data-t="${esc(t.id)}">+ specialty</button>${set.freeSpec === t.id ? '<span class="small muted">(one free at d6+)</span>' : ''}</div>` : ''}`;
   }).join('');
 }
 A.toggleUnlock = el => { const C = curC(); C.unlocks[el.dataset.id] = !C.unlocks[el.dataset.id]; touch(C); refreshLive(); };
@@ -2445,7 +2609,7 @@ function openStage(S, C, set) {
       ${set.statements ? `<div style="margin-top:6px">${inp(p + '.statement', e.statement, { ph: 'Statement, e.g. “He’s my brother from another mother”', cls: 'bare' })}</div>` : ''}
       ${set.sfx ? `<div style="margin-top:6px">${sfxEditor(p + '.sfx', e.sfx, S, { unlock: true })}</div>` : ''}</div>`;
   }).join('') + (others.length ? `<datalist id="dl-${set.id}">${others.map(o => `<option value="${esc(o.name)}">`).join('')}</datalist>` : '') +
-    `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${set.id}">Add ${esc(set.name.replace(/s$/, '').toLowerCase())}</button></div>`;
+    `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${esc(set.id)}">Add ${esc(set.name.replace(/s$/, '').toLowerCase())}</button></div>`;
 }
 A.addEntry = el => { const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); C.entries[set.id].push(newEntry(set)); touch(C); render(); };
 
@@ -2457,7 +2621,7 @@ function resStage(S, C, set) {
       <span class="inline-num"><input type="number" min="1" max="6" value="${e.count}" ${bindAttr(p + '.count')} data-type="num" data-re style="width:56px">×</span>${diePick(p + '.die', e.die, { min: 6 })}
       <button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       <div class="g2" style="margin-top:6px">${inp(p + '.tags.0', e.tags[0], { ph: 'Tag, e.g. Investigation' })}${inp(p + '.tags.1', e.tags[1], { ph: 'Tag, e.g. Law' })}</div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${set.id}">Add resource</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="addEntry" data-set="${esc(set.id)}">Add resource</button></div>`;
 }
 function psStage(S, C, set) {
   const lib = S.lib.powersets;
@@ -2469,11 +2633,11 @@ function psStage(S, C, set) {
       ${ps.powers.map((pw, j) => `<div class="row" style="margin-top:3px"><input class="grow" value="${esc(pw.name)}" placeholder="Power" ${bindAttr(`${p}.powers.${j}.name`)}>${diePick(`${p}.powers.${j}.die`, pw.die, { min: 6 })}<span class="small muted" style="width:86px">${esc((GUIDES.powers[pw.die]) || '')}</span><button class="icon-btn sm" data-act="delItem" data-path="${p}.powers" data-i="${j}" aria-label="Remove power">✕</button></div>`).join('')}
       <button class="linkbtn" data-act="pushItem" data-path="${p}.powers" data-item='${esc(JSON.stringify({ name: '', die: 8 }))}'>+ power</button>
       <div class="g2" style="margin-top:8px"><div><div class="lbl">${esc(T(S, 'sfx'))}</div>${sfxEditor(p + '.sfx', ps.sfx, S)}</div><div><div class="lbl">${esc(T(S, 'limit'))}s</div>${sfxEditor(p + '.limits', ps.limits, S)}</div></div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="psFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new power set</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="psFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new power set</button></div>`;
 }
 A.psFromLib = el => {
   const S = curS();
-  openModal('Power set library', S.lib.powersets.map((ps, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="psLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(ps.name || 'Unnamed')}</div><div class="sm">${esc(ps.desc || '')}</div><div class="sm muted">${esc((ps.powers || []).map(x => x.name + ' d' + x.die).join(', '))}</div></div></button>`).join(''), { wide: true });
+  openModal('Power set library', S.lib.powersets.map((ps, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="psLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(ps.name || 'Unnamed')}</div><div class="sm">${esc(ps.desc || '')}</div><div class="sm muted">${esc((ps.powers || []).map(x => x.name + ' d' + x.die).join(', '))}</div></div></button>`).join(''), { wide: true });
 };
 A.psLibPick = el => { const S = curS(), C = curC(); const ps = clone(S.lib.powersets[+el.dataset.j]); ps.id = uid('e_'); ps.powers.forEach(x => x.id = uid('p_')); ps.sfx.forEach(x => x.id = uid('x_')); ps.limits.forEach(x => x.id = uid('x_')); ps.shutdown = false; C.entries[el.dataset.set].push(ps); closeModal(); touch(C); render(); };
 function abStage(S, C, set) {
@@ -2484,11 +2648,11 @@ function abStage(S, C, set) {
       <div class="g2" style="margin-top:6px">${sel(p + '.effect', a.effect, POWER_EFFECTS, { re: false })}${inp(p + '.descriptor', a.descriptor, { ph: 'Descriptor, e.g. Flame Strike' })}</div>
       ${area(p + '.desc', a.desc, { rows: 1, cls: 'bare', ph: 'What it looks like' })}
       <div style="margin-top:6px">${sfxEditor(p + '.sfx', a.sfx, S, { unlock: true })}</div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new ability</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="abFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new ability</button></div>`;
 }
 A.abFromLib = el => {
   const S = curS();
-  openModal('Ability library', S.lib.abilities.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
+  openModal('Ability library', S.lib.abilities.map((a, j) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="abLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(a.name || 'Unnamed')} d${a.die}</div><div class="sm">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div><div class="sm muted">${esc(a.desc || '')}</div></div></button>`).join(''), { wide: true });
 };
 A.abLibPick = el => { const S = curS(), C = curC(); const a = clone(S.lib.abilities[+el.dataset.j]); a.id = uid('e_'); a.sfx = (a.sfx || []).map(x => newSfx(x.name, x.text, false)); C.entries[el.dataset.set].push(a); closeModal(); touch(C); render(); };
 function talStage(S, C, set) {
@@ -2498,12 +2662,12 @@ function talStage(S, C, set) {
     return `<div class="entry"><div class="eh"><input class="nm" value="${esc(t.name)}" placeholder="Talent" ${bindAttr(p + '.name')}><button class="icon-btn" data-act="delItem" data-path="C.entries.${set.id}" data-i="${k}" aria-label="Remove">✕</button></div>
       ${area(p + '.desc', t.desc, { rows: 1, cls: 'bare', ph: 'Description (optional)' })}
       <div class="g2" style="margin-top:6px"><label class="fld"><span>Activation</span>${area(p + '.activation', t.activation, { rows: 2 })}</label><label class="fld"><span>Effect</span>${area(p + '.effect', t.effect, { rows: 2 })}</label></div></div>`;
-  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="talFromLib" data-set="${set.id}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${set.id}">Write a new talent</button></div>`;
+  }).join('') + `<div class="row" style="margin-top:10px">${lib.length ? `<button class="btn ghost small" data-act="talFromLib" data-set="${esc(set.id)}">Add from library</button>` : ''}<button class="btn ${lib.length ? 'quiet' : 'ghost'} small" data-act="addEntry" data-set="${esc(set.id)}">Write a new talent</button></div>`;
 }
 A.talFromLib = el => {
   const S = curS();
   const groups = {}; S.lib.talents.forEach((t, j) => { (groups[t.group || 'Talents'] = groups[t.group || 'Talents'] || []).push([t, j]); });
-  openModal('Talent library', Object.entries(groups).map(([g, items]) => `<h3 style="margin-top:12px">${esc(g)}</h3>` + items.map(([t, j]) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="talLibPick" data-set="${el.dataset.set}" data-j="${j}"><div><div class="nm">${esc(t.name || 'Unnamed')}</div><div class="sm"><b>Activation:</b> ${esc(t.activation)}<br><b>Effect:</b> ${esc(t.effect)}</div></div></button>`).join('')).join(''), { wide: true });
+  openModal('Talent library', Object.entries(groups).map(([g, items]) => `<h3 style="margin-top:12px">${esc(g)}</h3>` + items.map(([t, j]) => `<button class="setcard" style="width:100%;margin-top:8px" data-act="talLibPick" data-set="${esc(el.dataset.set)}" data-j="${j}"><div><div class="nm">${esc(t.name || 'Unnamed')}</div><div class="sm"><b>Activation:</b> ${esc(t.activation)}<br><b>Effect:</b> ${esc(t.effect)}</div></div></button>`).join('')).join(''), { wide: true });
 };
 A.talLibPick = el => { const S = curS(), C = curC(); const t = clone(S.lib.talents[+el.dataset.j]); t.id = uid('e_'); C.entries[el.dataset.set].push(t); closeModal(); touch(C); render(); };
 
@@ -2544,7 +2708,7 @@ function fileView(S, C, blank) {
       <span class="row" style="gap:4px"><button class="icon-btn" data-act="ppBump" data-n="-1" aria-label="Spend a ${esc(T(S, 'pp'))}">−</button><span class="k" style="font-size:18px">${C.pp} ${esc(T(S, 'ppAbbr'))}</span><button class="icon-btn" data-act="ppBump" data-n="1" aria-label="Gain a ${esc(T(S, 'pp'))}">+</button></span></div>
       <div class="row"><button class="btn quiet small" data-act="newScene">New scene</button><button class="btn quiet small" data-act="newSession">New session</button><button class="btn quiet small" data-act="print">Print</button><button class="btn quiet small" data-act="cview" data-v="list">All characters</button><button class="btn quiet small" data-act="charMenu">More…</button></div></div>
       <p class="small muted noprint" style="max-width:1120px;margin:-4px auto 12px">Tap a trait's name to add its die to your pool. The pool tray appears at the bottom.</p>`;
-  const medal = !B && C.portrait ? `<div class="fmedal"><img src="${C.portrait}" alt=""></div>` : `<div class="fmedal" style="background:transparent;border:0">${emblem(S, 96)}</div>`;
+  const medal = !B && C.portrait ? `<div class="fmedal"><img src="${esc(C.portrait)}" alt=""></div>` : `<div class="fmedal" style="background:transparent;border:0">${emblem(S, 96)}</div>`;
   const head = `<div class="fhead"><div>
       <div class="fline-pair"><div class="fline big"><b>Name:</b><span>${B ? '' : esc(C.name)}</span></div><div class="fline"><b>Player:</b><span>${B ? '' : esc(C.player)}</span></div></div>
       <div class="fline"><b>Concept:</b><span>${B ? '' : esc(C.concept)}</span></div>
@@ -2579,12 +2743,12 @@ function fsetFixed(S, C, set, B) {
     const sp = set.specialties ? (C.specs || []).filter(s => s.setId === set.id && s.traitId === t.id && s.name) : [];
     const stress = shaken ? +(C.stress['t:' + t.id] || 0) : 0;
     return `<div class="ftrait">
-      <div class="tn"><button class="nmb" data-act="poolTrait" data-set="${set.id}" data-t="${t.id}" ${B ? 'disabled' : ''}>${esc(t.name || '—')}</button>
-        ${set.statements && !B && st.text && !st.challenged ? `<button class="linkbtn noprint" data-act="challenge" data-set="${set.id}" data-t="${t.id}" title="Act against the statement: triple this die, then it steps down">Challenge</button>` : ''}
+      <div class="tn"><button class="nmb" data-act="poolTrait" data-set="${esc(set.id)}" data-t="${esc(t.id)}" ${B ? 'disabled' : ''}>${esc(t.name || '—')}</button>
+        ${set.statements && !B && st.text && !st.challenged ? `<button class="linkbtn noprint" data-act="challenge" data-set="${esc(set.id)}" data-t="${esc(t.id)}" title="Act against the statement: triple this die, then it steps down">Challenge</button>` : ''}
         ${shaken && stress ? `<span class="tag" title="${esc(T(S, 'stress'))} on this trait">${esc(T(S, 'stress'))} ${dlabel(stress)}${stress > v ? ' · shaken' : ''}</span>` : ''}</div>
       <div class="ladder">${ladder(v, B)}</div>
-      ${set.statements ? `<div class="stm ${st.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(st.text || '')}${st.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${set.id}" data-t="${t.id}">Resolve</button>` : ''}</div>` : ''}
-      ${sp.length ? `<div class="specs">${sp.map(s => `<button class="chip click" data-act="poolSpec" data-id="${s.id}">${diceRow(Array(+s.count || 1).fill(+s.die || 6))}${esc(s.name)}</button>`).join('')}</div>` : ''}
+      ${set.statements ? `<div class="stm ${st.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(st.text || '')}${st.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-t="${esc(t.id)}">Resolve</button>` : ''}</div>` : ''}
+      ${sp.length ? `<div class="specs">${sp.map(s => `<button class="chip click" data-act="poolSpec" data-id="${esc(s.id)}">${diceRow(Array(+s.count || 1).fill(+s.die || 6))}${esc(s.name)}</button>`).join('')}</div>` : ''}
       ${set.sfx && (t.sfx || []).length ? t.sfx.map(x => sfxLine(x, B ? false : !!C.unlocks[x.id])).join('') : ''}</div>`;
   }).join('') || '<p class="small muted">No traits yet.</p>';
   return fsec(set.name, rows);
@@ -2607,10 +2771,10 @@ function fsetDist(S, C, set, B) {
 }
 function fsetOpen(S, C, set, B) {
   const list = (C.entries[set.id] || []).filter(e => B || (e.name || '').trim());
-  const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${set.id}" data-id="${e.id}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
-      ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${set.id}" data-id="${e.id}">Challenge</button>` : ''}</div>
+  const inner = list.map(e => `<div class="ftrait"><div class="tn"><button class="nmb" data-act="poolEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(e.name)}</button>
+      ${set.statements && !B && e.statement && !e.challenged ? `<button class="linkbtn noprint" data-act="challengeEntry" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Challenge</button>` : ''}</div>
     <div class="ladder">${ladder(e.die, B)}</div>
-    ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${set.id}" data-id="${e.id}">Resolve</button>` : ''}</div>` : ''}
+    ${set.statements ? `<div class="stm ${e.challenged ? 'ch' : ''}">${B ? '<span class="muted">Statement:</span>' : esc(e.statement || '')}${e.challenged && !B ? ` <span class="tag ink">challenged</span> <button class="linkbtn noprint" data-act="resolveStmt" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Resolve</button>` : ''}</div>` : ''}
     ${(e.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('') || `<p class="small muted">None yet.</p>`;
   return fsec(set.name, inner);
 }
@@ -2619,23 +2783,23 @@ function fsetRes(S, C, set, B) {
   const typeName = { extra: 'Extra', location: 'Location', org: 'Organization', prop: 'Prop' };
   const inner = list.map(e => {
     const n = +e.count || 0, spent = +e.spent || 0;
-    const dice = Array.from({ length: B ? 3 : n }, (_, i) => `<button class="dbtn" data-act="poolRes" data-set="${set.id}" data-id="${e.id}" ${B || i >= n - spent ? 'disabled' : ''} aria-label="Use a resource die">${dieSvg(B ? 6 : e.die, B ? 'off' : (i < n - spent ? 'on' : 'hitch'))}</button>`).join('');
+    const dice = Array.from({ length: B ? 3 : n }, (_, i) => `<button class="dbtn" data-act="poolRes" data-set="${esc(set.id)}" data-id="${esc(e.id)}" ${B || i >= n - spent ? 'disabled' : ''} aria-label="Use a resource die">${dieSvg(B ? 6 : e.die, B ? 'off' : (i < n - spent ? 'on' : 'hitch'))}</button>`).join('');
     return `<div class="ftrait"><div class="tn"><span class="nmb" style="cursor:default">${B ? '&nbsp;' : esc(e.name)}</span><span class="small muted">${B ? '' : esc(typeName[e.type] || '')}</span></div>
-      <div class="ladder">${dice}${!B && spent ? `<button class="linkbtn noprint" data-act="resRestore" data-set="${set.id}" data-id="${e.id}">Restore</button>` : ''}</div>
+      <div class="ladder">${dice}${!B && spent ? `<button class="linkbtn noprint" data-act="resRestore" data-set="${esc(set.id)}" data-id="${esc(e.id)}">Restore</button>` : ''}</div>
       <div class="small muted">${B ? 'Tags:' : esc((e.tags || []).filter(Boolean).join(' · '))}</div></div>`;
   }).join('') || '<p class="small muted">None yet.</p>';
   return fsec(set.name, inner);
 }
 function fsetPS(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).map(ps => `<div class="fbox ${ps.shutdown ? 'ftrait shut' : ''}"><div class="row"><b class="k" style="font-size:17px;text-transform:uppercase">${B ? '&nbsp;' : esc(ps.name || 'Power set')}</b><span class="grow"></span>${ps.shutdown && !B ? `<span class="tag">shut down</span><button class="linkbtn noprint" data-act="psRestore" data-id="${ps.id}" data-set="${set.id}">Restore</button>` : ''}</div>
+  const inner = (C.entries[set.id] || []).map(ps => `<div class="fbox ${ps.shutdown ? 'ftrait shut' : ''}"><div class="row"><b class="k" style="font-size:17px;text-transform:uppercase">${B ? '&nbsp;' : esc(ps.name || 'Power set')}</b><span class="grow"></span>${ps.shutdown && !B ? `<span class="tag">shut down</span><button class="linkbtn noprint" data-act="psRestore" data-id="${esc(ps.id)}" data-set="${esc(set.id)}">Restore</button>` : ''}</div>
     ${!B && ps.desc ? `<div class="dd desc small">${esc(ps.desc)}</div>` : ''}
-    ${(ps.powers || []).map(pw => `<div class="ps-power"><button class="nmb" data-act="poolPower" data-set="${set.id}" data-ps="${ps.id}" data-id="${pw.id}" ${B || ps.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(pw.name || '—')}</button><span class="ladder" style="display:flex;gap:4px">${ladder(pw.die, B, { min: 6 })}</span></div>`).join('')}
+    ${(ps.powers || []).map(pw => `<div class="ps-power"><button class="nmb" data-act="poolPower" data-set="${esc(set.id)}" data-ps="${esc(ps.id)}" data-id="${esc(pw.id)}" ${B || ps.shutdown ? 'disabled' : ''}>${B ? '&nbsp;' : esc(pw.name || '—')}</button><span class="ladder" style="display:flex;gap:4px">${ladder(pw.die, B, { min: 6 })}</span></div>`).join('')}
     <div class="fmini">${esc(T(S, 'sfx'))}</div>${(ps.sfx || []).map(x => sfxLine(x, true)).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}
-    <div class="fmini">${esc(T(S, 'limit'))}s</div>${(ps.limits || []).map((x, j) => sfxLine(x, true, !B && !ps.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${ps.id}" data-set="${set.id}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : '')).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}</div>`).join('');
+    <div class="fmini">${esc(T(S, 'limit'))}s</div>${(ps.limits || []).map((x, j) => sfxLine(x, true, !B && !ps.shutdown ? ` <button class="linkbtn noprint act" data-act="psLimit" data-id="${esc(ps.id)}" data-set="${esc(set.id)}">Trigger (+1 ${esc(T(S, 'ppAbbr'))})</button>` : '')).join('') || (B ? '<div class="fsfx"><span class="bl"></span><span>&nbsp;</span></div>' : '')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
 }
 function fsetAb(S, C, set, B) {
-  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${set.id}" data-id="${a.id}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
+  const inner = (C.entries[set.id] || []).filter(a => B || a.name).map(a => `<div class="fbox"><div class="ps-power"><button class="nmb" data-act="poolAbility" data-set="${esc(set.id)}" data-id="${esc(a.id)}" ${B ? 'disabled' : ''}>${B ? '&nbsp;' : esc(a.name)}</button><span class="ladder" style="display:flex;gap:4px">${ladder(a.die, B, { min: 6 })}</span></div>
     ${B ? '<div class="small muted">Effect:</div>' : `<div class="small muted">${esc(a.effect)}${a.descriptor ? ' · ' + esc(a.descriptor) : ''}</div>`}${!B && a.desc ? `<div class="desc small">${esc(a.desc)}</div>` : ''}
     ${(a.sfx || []).map(x => sfxLine(x, !!x.unlocked)).join('')}</div>`).join('');
   return fsec(set.name, inner || '<p class="small muted">None yet.</p>');
@@ -2737,7 +2901,7 @@ A.poolTrait = el => {
     else if (st) { addOpp({ die: st, label: `${T(S, 'stress')} on ${t.name}` }); toast(`${t.name} carries ${dlabel(st)} ${T(S, 'stress').toLowerCase()}: added to the opposition.`); }
   }
 };
-A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); for (let i = 0; i < (+s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
+A.poolSpec = el => { const C = curC(); const s = (C.specs || []).find(x => x.id === el.dataset.id); if (!s) return; for (let i = 0; i < Math.min(6, +s.count || 1); i++) addPool({ die: +s.die || 6, label: s.name }); };
 A.poolDist = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: +d.die || 8, label: d.name, setKey: ds.id }); };
 A.poolHinder = el => { const S = curS(), C = curC(); const ds = distSet(S); const d = C.entries[ds.id][+el.dataset.k]; if (!d || !d.name) return; addPool({ die: 4, label: d.name + ' (Hinder)', setKey: ds.id, hinder: true }); };
 A.poolEntry = el => {
@@ -2756,18 +2920,20 @@ A.poolRes = el => {
 };
 A.resRestore = el => { const C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id); e.spent = 0; touch(C); render(); };
 A.challenge = el => {
+  if (POOL.own.some(i => i.challenge && i.challenge.set === el.dataset.set && i.challenge.t === el.dataset.t)) return toast('Already challenged in this pool.', 'bad');
   const S = curS(), C = curC(); const set = byId(S.sets, el.dataset.set); const t = byId(set.traits, el.dataset.t);
   const v = +C.ratings[set.id][t.id]; if (!v) return;
   for (let i = 0; i < 3; i++) addPool({ die: v, label: t.name + ' (challenged)', setKey: i ? '' : set.id, challenge: { set: set.id, t: t.id } });
   toast(`${t.name} tripled. It steps down after the roll.`);
 };
 A.challengeEntry = el => {
+  if (POOL.own.some(i => i.challengeEntry && i.challengeEntry.id === el.dataset.id)) return toast('Already challenged in this pool.', 'bad');
   const S = curS(), C = curC(); const e = C.entries[el.dataset.set].find(x => x.id === el.dataset.id);
   if (!+e.die) return;
   for (let i = 0; i < 3; i++) addPool({ die: +e.die, label: e.name + ' (challenged)', setKey: i ? '' : el.dataset.set, challengeEntry: { set: el.dataset.set, id: e.id } });
   toast(`${e.name} tripled. It steps down after the roll.`);
 };
-A.ppBump = el => { const C = curC(); C.pp = Math.max(0, C.pp + (+el.dataset.n)); touch(C); render(); };
+A.ppBump = el => { const C = curC(); C.pp = clamp((+C.pp || 0) + (+el.dataset.n), 0, 99); touch(C); render(); };
 A.setStress = el => {
   const C = curC(); const k = el.dataset.k, d = +el.dataset.die; const box = el.dataset.kind === 'trauma' ? C.trauma : C.stress;
   box[k] = (+box[k] === d) ? 0 : d; touch(C); render();
@@ -2780,7 +2946,7 @@ A.lifeDmg = el => {
   const n = +el.dataset.n; const C = curC();
   promptBox(n > 0 ? 'Take damage' : 'Recover', n > 0 ? 'Damage (how much the attack beat the difficulty by)' : 'Life points recovered', '', v => { const x = Math.abs(parseInt(v, 10) || 0); C.life.dmg = Math.max(0, (+C.life.dmg || 0) + (n > 0 ? x : -x)); touch(C); render(); }, 'Apply');
 };
-A.heroBank = () => { const S = curS(), C = curC(); const d = +(DB.ui.heroAdd || 6); if (S.opt.heroOnePer && C.hero.includes(d)) return toast('You already have a d' + d + ' banked.', 'bad'); C.hero.push(d); C.hero.sort((a, b) => a - b); touch(C); render(); };
+A.heroBank = () => { const S = curS(), C = curC(); const die = bankHeroDie(S, C, +(DB.ui.heroAdd || 6)); if (!die) return toast('No room in the bank for that die.', 'bad'); touch(C); render(); };
 A.heroUse = el => { const C = curC(); POOL.heroQueue = POOL.heroQueue || []; const i = +el.dataset.i; DB.ui.tab = 'dice'; DB.ui.heroPick = i; render(); toast('Roll first, then add the hero die to your total.'); };
 A.newAsset = el => {
   const S = curS(), C = curC(); const pay = el.dataset.pay === '1';
@@ -2877,7 +3043,8 @@ A.resolveStmt = el => {
 };
 
 /* ============ Dice view: pool, roll, opposition, log ============ */
-function poolChar() { const c = DB.chars[POOL.charId]; return c && c.settingId === DB.ui.settingId ? c : curC(); }
+function poolChar() { const c = DB.chars[POOL.charId]; const pick = c && c.settingId === DB.ui.settingId ? c : curC(); return pick && (typeof netCanWrite !== 'function' || netCanWrite(pick)) ? pick : null; }
+function releasePPGain() { if (POOL.last) POOL.last.ppGainReleased = true; }
 VIEWS.dice = () => {
   const S = curS();
   const C = S ? poolChar() : null;
@@ -2887,7 +3054,7 @@ VIEWS.dice = () => {
   const cost = poolCost(POOL.own) + sum(POOL.own.map(i => +i.ppCost || 0));
   const scaleOn = S && on(S, 'scale');
   const own = `<div class="panel"><div class="bar">Your pool</div><div class="in">
-    ${chars.length ? `<div class="row" style="margin-bottom:10px"><label class="fld grow"><span>Rolling for</span><select data-act-change="poolCharPick">${chars.map(c => `<option value="${c.id}" ${C && C.id === c.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}</option>`).join('')}<option value="" ${C ? '' : 'selected'}>Nobody (loose dice)</option></select></label>
+    ${chars.length ? `<div class="row" style="margin-bottom:10px"><label class="fld grow"><span>Rolling for</span><select data-act-change="poolCharPick">${chars.map(c => `<option value="${esc(c.id)}" ${C && C.id === c.id ? 'selected' : ''}>${esc(c.name || 'Unnamed')}</option>`).join('')}<option value="" ${C ? '' : 'selected'}>Nobody (loose dice)</option></select></label>
       ${C ? `<div class="row" style="gap:4px;align-self:flex-end"><button class="icon-btn" data-act="ppBumpPool" data-n="-1" aria-label="Spend">−</button><b class="k" style="font-size:18px">${C.pp} ${esc(pp)}</b><button class="icon-btn" data-act="ppBumpPool" data-n="1" aria-label="Gain">+</button></div>` : ''}</div>` : ''}
     <div class="row" style="gap:6px;min-height:36px">${POOL.own.map((it, i) => `<span class="chip ${it.setKey && POOL.own.filter(x => x.setKey === it.setKey).indexOf(it) > 0 ? 'cost' : ''}">${dieSvg(it.die)}<span>${esc(it.label || 'd' + it.die)}</span>
       <button class="x" data-act="poolStep" data-i="${i}" data-n="-1" aria-label="Step down" title="Step down">▾</button><button class="x" data-act="poolStep" data-i="${i}" data-n="1" aria-label="Step up" title="Step up">▴</button><button class="x" data-act="poolDouble" data-i="${i}" aria-label="Double" title="Double">×2</button><button class="x" data-act="poolDel" data-side="own" data-i="${i}" aria-label="Remove">✕</button></span>`).join('')}
@@ -2907,33 +3074,33 @@ VIEWS.dice = () => {
   return `${head}
     ${zone}
     <section class="sec" style="margin-top:22px"><div class="sec-head"><h2>Roll log</h2>${DB.log.length ? '<button class="btn quiet small" data-act="clearLog">Clear log</button>' : ''}</div>
-    <ul class="loglist">${DB.log.slice(0, 30).map(l => `<li><span class="muted small">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> <b class="k">${esc(l.who)}</b> ${esc(l.text)}</li>`).join('') || '<li class="muted">No rolls yet.</li>'}</ul></section>
+    <ul class="loglist">${DB.log.slice(0, 30).map(l => `<li><span class="muted small logtime">${esc(new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <b class="k">${esc(l.who)}</b> ${esc(l.text)}</li>`).join('') || '<li class="muted">No rolls yet.</li>'}</ul></section>
     ${S ? netRollFeed(S) : ''}`;
 };
 A.poolCharPick = el => { POOL.charId = el.value || null; if (el.value) DB.ui.charId = el.value; render(); };
-A.ppBumpPool = el => { const C = poolChar(); if (!C) return; C.pp = Math.max(0, C.pp + (+el.dataset.n)); touch(C); render(); };
+A.ppBumpPool = el => { const C = poolChar(); if (!C) return; C.pp = clamp((+C.pp || 0) + (+el.dataset.n), 0, 99); touch(C); render(); };
 A.poolAddDie = el => { POOL.own.push({ id: uid('pl_'), die: +el.dataset.die, label: 'd' + el.dataset.die }); render(); };
 A.poolStep = el => { const it = POOL.own[+el.dataset.i]; const d = +el.dataset.n > 0 ? stepUp(it.die) : stepDown(it.die); if (!d) POOL.own.splice(+el.dataset.i, 1); else it.die = Math.min(12, d); render(); };
 A.poolDouble = el => { const it = POOL.own[+el.dataset.i]; POOL.own.splice(+el.dataset.i + 1, 0, { id: uid('pl_'), die: it.die, label: (it.label || '') + ' (doubled)' }); render(); };
 A.poolDel = el => { const side = el.dataset.side; const arr = side === 'res' ? POOL.res : side === 'opp' ? POOL.opp : POOL.own; arr.splice(+el.dataset.i, 1); if (DB.ui.tab === 'dice' || DB.ui.tab === 'gm') render(); else renderTray(); };
-A.clearPool = () => { POOL.own = []; POOL.res = []; POOL.scale = 0; if (DB.ui.tab === 'dice') render(); else renderTray(); };
+A.clearPool = () => { releasePPGain(); POOL.own = []; POOL.res = []; POOL.scale = 0; if (DB.ui.tab === 'dice') render(); else renderTray(); };
 A.setPrefer = el => { DB.ui.prefer = el.dataset.v; if (POOL.last) { autoAssign(POOL.last.results, assignOpts(curS(), POOL.last)); } render(); };
 A.toggleScale = () => { POOL.scale = POOL.scale ? 0 : 1; render(); };
-A.clearLog = () => { DB.log = []; save(); render(); };
+A.clearLog = () => confirmBox('Clear the roll log?', () => { DB.log = []; save(); render(); }, 'Clear');
 A.rollFromTray = () => { DB.ui.tab = 'dice'; A.rollPool(); };
 A.pickFromFile = () => {
   const S = curS(), C = poolChar(); if (!C) return;
   const groups = [];
   S.sets.forEach(set => {
     const items = [];
-    if (set.kind === 'fixed') set.traits.forEach(t => { const v = +((C.ratings[set.id] || {})[t.id] || 0); if (v) items.push(`<button class="chip click" data-act="poolTrait2" data-set="${set.id}" data-t="${t.id}">${dieSvg(v)}${esc(t.name)}</button>`); });
+    if (set.kind === 'fixed') set.traits.forEach(t => { const v = +((C.ratings[set.id] || {})[t.id] || 0); if (v) items.push(`<button class="chip click" data-act="poolTrait2" data-set="${esc(set.id)}" data-t="${esc(t.id)}">${dieSvg(v)}${esc(t.name)}</button>`); });
     else if (set.kind === 'distinctions') (C.entries[set.id] || []).forEach((d, k) => { if (d.name) { items.push(`<button class="chip click" data-act="poolDist2" data-k="${k}">${dieSvg(+d.die || 8)}${esc(d.name)}</button>`); items.push(`<button class="chip click" data-act="poolHinder2" data-k="${k}">${dieSvg(4)}${esc(d.name)} (Hinder)</button>`); } });
-    else if (set.kind === 'open') (C.entries[set.id] || []).forEach(e => { if (e.name && +e.die) items.push(`<button class="chip click" data-act="poolEntry2" data-set="${set.id}" data-id="${e.id}">${dieSvg(e.die)}${esc(e.name)}</button>`); });
-    else if (set.kind === 'powersets') (C.entries[set.id] || []).forEach(ps => { if (!ps.shutdown) ps.powers.forEach(pw => { if (+pw.die) items.push(`<button class="chip click" data-act="poolPower2" data-set="${set.id}" data-ps="${ps.id}" data-id="${pw.id}">${dieSvg(pw.die)}${esc(pw.name)}</button>`); }); });
-    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${set.id}" data-id="${a.id}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
+    else if (set.kind === 'open') (C.entries[set.id] || []).forEach(e => { if (e.name && +e.die) items.push(`<button class="chip click" data-act="poolEntry2" data-set="${esc(set.id)}" data-id="${esc(e.id)}">${dieSvg(e.die)}${esc(e.name)}</button>`); });
+    else if (set.kind === 'powersets') (C.entries[set.id] || []).forEach(ps => { if (!ps.shutdown) ps.powers.forEach(pw => { if (+pw.die) items.push(`<button class="chip click" data-act="poolPower2" data-set="${esc(set.id)}" data-ps="${esc(ps.id)}" data-id="${esc(pw.id)}">${dieSvg(pw.die)}${esc(pw.name)}</button>`); }); });
+    else if (set.kind === 'abilities') (C.entries[set.id] || []).forEach(a => { if (a.name) items.push(`<button class="chip click" data-act="poolAbility2" data-set="${esc(set.id)}" data-id="${esc(a.id)}">${dieSvg(a.die)}${esc(a.name)}</button>`); });
     if (items.length) groups.push(`<div class="pickgrp"><div class="pg">${esc(set.name)}</div><div class="trait-picker">${items.join('')}</div></div>`);
   });
-  const sp = (C.specs || []).filter(s => s.name); if (sp.length) groups.push(`<div class="pickgrp"><div class="pg">Specialties</div><div class="trait-picker">${sp.map(s => `<button class="chip click" data-act="poolSpec2" data-id="${s.id}">${dieSvg(s.die || 6)}${esc(s.name)}</button>`).join('')}</div></div>`);
+  const sp = (C.specs || []).filter(s => s.name); if (sp.length) groups.push(`<div class="pickgrp"><div class="pg">Specialties</div><div class="trait-picker">${sp.map(s => `<button class="chip click" data-act="poolSpec2" data-id="${esc(s.id)}">${dieSvg(s.die || 6)}${esc(s.name)}</button>`).join('')}</div></div>`);
   const tm = C.temps.filter(t => t.type === 'asset'); if (tm.length) groups.push(`<div class="pickgrp"><div class="pg">${esc(T(S, 'asset'))}s</div><div class="trait-picker">${tm.map(t => `<button class="chip click" data-act="poolTemp2" data-i="${C.temps.indexOf(t)}">${dieSvg(t.die)}${esc(t.name)}</button>`).join('')}</div></div>`);
   openModal('Add from ' + (C.name || 'file'), (groups.join('') || '<p class="muted">Nothing rated yet.</p>') + '<p class="small muted" style="margin-top:12px">Tap as many as you like; the pool updates behind this window.</p>', { wide: true });
 };
@@ -2949,6 +3116,7 @@ function currentTarget() {
   return null;
 }
 A.rollPool = () => {
+  releasePPGain();
   const S = curS(); const C = S ? poolChar() : null;
   if (!POOL.own.length && !POOL.res.length) { render(); return; }
   const cost = poolCost(POOL.own) + sum(POOL.own.map(i => +i.ppCost || 0));
@@ -2974,7 +3142,7 @@ A.rollPool = () => {
     items.forEach(i => {
       if (i.challenge) { const st = (C.stmt[i.challenge.set] = C.stmt[i.challenge.set] || {}); const s = (st[i.challenge.t] = st[i.challenge.t] || {}); if (!s.challenged) { const v = +C.ratings[i.challenge.set][i.challenge.t]; s.challenged = true; s.orig = v; C.ratings[i.challenge.set][i.challenge.t] = stepDown(v) || 4; if (on(S, 'growth')) C.growthPool.push(v); R.events.push('statement challenged'); } }
       if (i.challengeEntry) { const e = (C.entries[i.challengeEntry.set] || []).find(x => x.id === i.challengeEntry.id); if (e && !e.challenged) { e.challenged = true; e.origDie = e.die; e.die = stepDown(+e.die) || 4; if (on(S, 'growth')) C.growthPool.push(+e.origDie); R.events.push('statement challenged'); } }
-      if (i.push) { C.stress[i.push] = Math.min(13, stepUp(+C.stress[i.push])); R.events.push('pushed stress steps up'); }
+      if (i.push) { C.stress[i.push] = Math.min(12, stepUp(+C.stress[i.push])); R.events.push('pushed stress steps up'); }
     });
     POOL.res.forEach(r => { const e = (C.entries[r.resSet] || []).find(x => x.id === r.resId); if (e) e.spent = (+e.spent || 0) + 1; });
     touch(C);
@@ -2996,7 +3164,7 @@ function logRoll(S, C, R) {
   if (o.botch) t += ' (BOTCH)';
   if (R.target != null) t += ` vs ${R.target}: ${o.success ? (o.heroic ? 'heroic success' : 'success') : 'fail'}`;
   if (R.events.length) t += ' · ' + R.events.join(', ');
-  DB.log.unshift({ at: R.at, who: C ? (C.name || 'Unnamed') : 'Loose dice', text: t.replace(/PP/g, pp) });
+  DB.log.unshift({ at: R.at, who: C ? (C.name || 'Unnamed') : 'Loose dice', text: t });
   DB.log = DB.log.slice(0, 80); netRoll(DB.log[0]); save();
 }
 function resultPanel(S, C) {
@@ -3035,26 +3203,27 @@ A.cycleRole = el => {
   r.role = r.role === null ? 'total' : r.role === 'total' ? (noEff ? null : 'effect') : null;
   render();
 };
-function spendPP(n = 1) { const S = curS(), C = poolChar(); if (!C) return false; if (C.pp < n) { toast(`Not enough ${T(S, 'pps').toLowerCase()}.`, 'bad'); return false; } C.pp -= n; touch(C); return true; }
-A.spendKeep = () => { if (!spendPP()) return; const R = POOL.last; R.keep++; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (left[0]) left[0].role = 'total'; R.events.push('kept an extra die'); render(); };
-A.spendEffect = () => { if (!spendPP()) return; const R = POOL.last; R.effects++; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.die - a.die); if (left[0]) left[0].role = 'effect'; render(); };
+function spendPP(n = 1) { const S = curS(), C = poolChar(); if (!C) return false; const held = POOL.last && POOL.last.ppGain && !POOL.last.ppGainReleased && POOL.last.charId === C.id ? POOL.last.ppGain : 0; if (C.pp - held < n) { toast(held && C.pp >= n ? `Points earned from this roll can't be spent on it.` : `Not enough ${T(S, 'pps').toLowerCase()}.`, 'bad'); return false; } C.pp -= n; touch(C); return true; }
+A.spendKeep = () => { const R = POOL.last; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (!left[0] && R.results.filter(r => r.role === 'total').length <= R.keep) return toast('No unused die to keep.', 'bad'); if (!spendPP()) return; R.keep++; if (left[0]) left[0].role = 'total'; R.events.push('kept an extra die'); render(); };
+A.spendEffect = () => { const R = POOL.last; const left = R.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.die - a.die); if (!left[0] && R.results.filter(r => r.role === 'effect').length <= R.effects) return toast('No unused die for an extra effect.', 'bad'); if (!spendPP()) return; R.effects++; if (left[0]) left[0].role = 'effect'; render(); };
 A.spendHero = el => {
   const S = curS(), C = poolChar(); const i = +el.dataset.i; const d = C.hero[i];
   if (!S.opt.heroAsPP || C.pp > 0) { if (!spendPP()) return; }
   C.hero.splice(i, 1); const v = rollDie(d); POOL.last.hero.push({ die: d, val: v }); touch(C);
-  if (v === 1) toast(`The ${T(S, 'hero').toLowerCase()} came up a hitch.`, 'bad');
+  if (v === 1) { C.hero.push(d); C.hero.sort((a, b) => a - b); toast(`The ${T(S, 'hero').toLowerCase()} came up a hitch, so you reclaim it.`, 'bad'); }
   render();
 };
-A.rerollEffect = () => { const R = POOL.last; const re = R.results.map(r => ({ die: r.die, val: rollDie(r.die) })).sort((a, b) => b.val - a.val || b.die - a.die); R.rerollEffect = re[0] ? re[0].die : 4; toast(`Reroll: highest was a ${re[0].val} on a d${re[0].die}`); render(); };
+A.rerollEffect = () => { const R = POOL.last; if (R.rerolled) return toast('Already rerolled for effect on this roll.', 'bad'); R.rerolled = true; const re = R.results.map(r => ({ die: r.die, val: rollDie(r.die) })).sort((a, b) => b.val - a.val || b.die - a.die); R.rerollEffect = re[0] ? re[0].die : 4; toast(`Reroll: highest was a ${re[0].val} on a d${re[0].die}`); render(); };
 A.activateHitch = () => {
-  const S = curS(), C = poolChar(); const R = POOL.last; const o = outcome(R, S);
+  const S = curS(), C = poolChar(); const R = POOL.last; if (R.hitchActivated) return toast('These hitches were already activated.', 'bad');
+  const o = outcome(R, S);
   const d = hitchComplication(o.hitches);
   const doom = on(S, 'doom');
   openModal('Activate hitches', `<p class="prose small">${esc(C.name || 'The character')} gets a ${esc(T(S, 'pp').toLowerCase())}.</p>
     <label class="fld"><span>New complication on ${esc(C.name || 'them')} (${dlabel(Math.min(12, d))})</span><input id="hcName" placeholder="e.g. Twisted ankle"></label>`,
     { actions: `${doom ? `<button class="btn ghost" id="hcDoom">Add to ${esc(S.opt.doomName || 'doom pool')} instead</button>` : ''}<button class="btn" id="hcGo">Create complication</button>` });
-  $('#hcGo').onclick = () => { C.pp++; C.temps.push({ id: uid('tm_'), name: $('#hcName').value.trim() || T(S, 'complication'), die: Math.min(12, d), type: 'comp', scope: 'open' }); touch(C); closeModal(); render(); toast('Complication added'); };
-  if (doom) $('#hcDoom').onclick = () => { const G = curG(); C.pp++; R.results.filter(r => r.val === 1).forEach(r => G.doom.push(r.die)); G.doom.sort((a, b) => a - b); touch(C); closeModal(); render(); toast('Added to the ' + (S.opt.doomName || 'doom pool').toLowerCase()); };
+  $('#hcGo').onclick = () => { R.hitchActivated = true; C.pp = Math.min(99, C.pp + 1); C.temps.push({ id: uid('tm_'), name: $('#hcName').value.trim() || T(S, 'complication'), die: Math.min(12, d), type: 'comp', scope: 'open' }); touch(C); closeModal(); render(); toast('Complication added'); };
+  if (doom) $('#hcDoom').onclick = () => { const G = curG(); R.hitchActivated = true; C.pp = Math.min(99, C.pp + 1); const hd = Math.max(...R.results.filter(r => r.val === 1).map(r => r.die)); const up = G.doom.filter(x => x >= hd).sort((a, b) => a - b)[0]; if (up) G.doom[G.doom.indexOf(up)] = Math.min(12, stepUp(up)); else G.doom.push(hd); G.doom.sort((a, b) => a - b); touch(C); closeModal(); render(); toast(up ? 'Stepped up a die in the ' + (S.opt.doomName || 'doom pool').toLowerCase() : 'Added to the ' + (S.opt.doomName || 'doom pool').toLowerCase()); };
 };
 
 /* ---------- opposition ---------- */
@@ -3119,7 +3288,7 @@ A.rollOpp = () => {
   render();
 };
 A.cycleOpp = el => { const O = POOL.opRoll; if (O.static != null) return; const r = O.results[+el.dataset.i]; r.role = r.role === null ? 'total' : r.role === 'total' ? 'effect' : null; O.total = oppTotalNow(O); render(); };
-A.gmKeep = () => { const G = curG(); if (G.bank < 1) return toast('The bank is empty.', 'bad'); G.bank--; const O = POOL.opRoll; const left = O.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (left[0]) left[0].role = 'total'; O.total = oppTotalNow(O); save(); render(); };
+A.gmKeep = () => { const G = curG(); const O = POOL.opRoll; const left = O.results.filter(r => r.val > 1 && !r.role).sort((a, b) => b.val - a.val); if (!left[0] && O.results.filter(r => r.role === 'total').length <= O.keep) return toast('No unused die to keep.', 'bad'); if (G.bank < 1) return toast('The bank is empty.', 'bad'); G.bank--; O.keep++; if (left[0]) left[0].role = 'total'; O.total = oppTotalNow(O); save(); render(); };
 
 /* ---------- outcome ---------- */
 function outcomePanel(S) {
@@ -3142,14 +3311,22 @@ function outcomePanel(S) {
     detail = `<p class="small" style="margin:6px 0 0"><b class="k">High stakes:</b> ${winEff > loseEff ? `the loser is taken out (or spends a ${esc(pp)} to take a ${dlabel(Math.min(winEff, 12))} complication instead).` : `the loser's effect die was as big, so no take-out: they take a ${dlabel(Math.min(winEff, 12))} complication.`}</p>
       <p class="small" style="margin:2px 0 0"><b class="k">Otherwise:</b> the loser takes a ${dlabel(Math.min(winEff > loseEff ? winEff : stepDown(winEff) || 4, 12))} complication${winEff > loseEff ? '' : ' (stepped down, since their effect die was as big)'}.</p>`;
   } else detail = `<p class="small" style="margin:6px 0 0">No effect dice: the loser takes a ${dlabel(dieAt(idx(6) + heroic))} complication, or is taken out in a high-stakes scene.</p>`;
-  const showBank = S && on(S, 'heroDice') && iWin && heroic && poolChar() && O.highest;
+  const showBank = S && on(S, 'heroDice') && iWin && heroic && poolChar() && O.highest && !(R && R.heroBanked);
+  const showRemove = S && on(S, 'heroDice') && !iWin && heroic && poolChar() && O.highest && poolChar().hero.some(d => d <= O.highest.die) && !(R && R.heroRemoved);
   return `<div class="panel" style="margin-top:18px"><div class="bar">Result</div><div class="in">
     <div class="row" style="gap:18px"><span class="verdict ${iWin ? 'win' : 'lose'}">${iWin ? (heroic ? 'Heroic success' : 'You win') : (heroic ? 'Opposition wins big' : 'Opposition wins')}</span>
     <span class="k">${mine} vs ${theirs}</span><span class="small muted">${iFirst ? 'You rolled first, so the opposition had to beat you.' : 'The opposition rolled first, so you had to beat it.'}${heroic ? ` Won by ${margin}: effect die steps up ${plural(heroic, 'time')}.` : ''}</span></div>
     ${detail}
-    ${showBank ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="bankHeroFromRoll" data-die="${O.highest.die}">Bank a d${O.highest.die} ${esc(T(S, 'hero').toLowerCase())}</button></div>` : ''}</div></div>`;
+    ${showBank ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="bankHeroFromRoll" data-die="${O.highest.die}">Bank a d${O.highest.die} ${esc(T(S, 'hero').toLowerCase())}</button></div>` : ''}
+    ${showRemove ? `<div class="row" style="margin-top:8px"><button class="btn small ghost" data-act="removeHeroFromRoll" data-die="${O.highest.die}">GM heroic: remove a banked ${esc(T(S, 'hero').toLowerCase())} (d${O.highest.die} or smaller)</button></div>` : ''}</div></div>`;
 }
-A.bankHeroFromRoll = el => { const S = curS(), C = poolChar(); const d = +el.dataset.die; if (S.opt.heroOnePer && C.hero.includes(d)) return toast('Already banked a d' + d + '.', 'bad'); C.hero.push(d); C.hero.sort((a, b) => a - b); touch(C); toast('Banked a d' + d); render(); };
+function bankHeroDie(S, C, d) {
+  let die = d;
+  if (S.opt.heroOnePer) { while (die > 4 && C.hero.includes(die)) die = stepDown(die); if (C.hero.includes(die)) return 0; }
+  C.hero.push(die); C.hero.sort((a, b) => a - b); return die;
+}
+A.bankHeroFromRoll = el => { const S = curS(), C = poolChar(); if (POOL.last && POOL.last.heroBanked) return toast('Already banked for this roll.', 'bad'); const die = bankHeroDie(S, C, +el.dataset.die); if (!die) return toast('No room in the bank for that die.', 'bad'); if (POOL.last) POOL.last.heroBanked = true; touch(C); toast('Banked a d' + die); render(); };
+A.removeHeroFromRoll = el => { const C = poolChar(); if (POOL.last && POOL.last.heroRemoved) return; const cap = +el.dataset.die; const i = C.hero.map((d, j) => [d, j]).filter(([d]) => d <= cap).sort((a, b) => b[0] - a[0])[0]; if (!i) return; C.hero.splice(i[1], 1); if (POOL.last) POOL.last.heroRemoved = true; touch(C); toast('Removed a banked d' + i[0]); render(); };
 
 /* ============ GM table ============ */
 const GMC_TYPES = [
@@ -3188,12 +3365,12 @@ VIEWS.gm = () => {
     <button class="btn ghost small" style="margin-top:8px" data-act="pushItem" data-path="G.crisis" data-item='${esc(JSON.stringify({ name: '', dice: [6, 6, 6] }))}'>Add crisis pool</button></div></div>`);
   if (on(S, 'turnOrder')) right.push(orderPanel(S, G, pcs));
   if (on(S, 'timed')) right.push(`<div class="panel"><div class="bar">Timed test</div><div class="in"><div class="row"><input class="grow" value="${esc(G.timed.name)}" placeholder="What's on the clock?" ${bindAttr('G.timed.name')}><span class="inline-num"><input type="number" value="${G.timed.beats}" ${bindAttr('G.timed.beats')} data-type="num" data-re style="width:60px"><span class="small">beats</span></span></div>
-    <div class="row" style="margin-top:8px;gap:5px">${Array.from({ length: +G.timed.beats || 0 }, (_, i) => `<button class="beat ${i < G.timed.used ? 'used' : ''}" data-act="beat" data-i="${i}" aria-label="Beat ${i + 1}"></button>`).join('')}<button class="linkbtn" data-act="setVal" data-path="G.timed.used" data-val="0" data-type="num">reset</button></div>
+    <div class="row" style="margin-top:8px;gap:5px">${Array.from({ length: clamp(+G.timed.beats || 0, 0, 30) }, (_, i) => `<button class="beat ${i < G.timed.used ? 'used' : ''}" data-act="beat" data-i="${i}" aria-label="Beat ${i + 1}"></button>`).join('')}<button class="linkbtn" data-act="setVal" data-path="G.timed.used" data-val="0" data-type="num">reset</button></div>
     <p class="small muted" style="margin:6px 0 0">Success costs 1 beat, failure 2, heroic success 0.</p></div></div>`);
-  right.push(`<div class="panel"><div class="bar">The party</div><div class="in">${pcs.map(c => `<div class="row" style="padding:5px 0;border-top:1px solid var(--line-2)"><button class="linkbtn grow" style="text-align:left" data-act="openChar" data-id="${c.id}">${esc(c.name || 'Unnamed')}</button>
+  right.push(`<div class="panel"><div class="bar">The party</div><div class="in">${pcs.map(c => `<div class="row" style="padding:5px 0;border-top:1px solid var(--line-2)"><button class="linkbtn grow" style="text-align:left" data-act="openChar" data-id="${esc(c.id)}">${esc(c.name || 'Unnamed')}</button>
       ${Object.entries(c.stress || {}).filter(([k, v]) => +v).map(([k, v]) => `<span class="tag ink" title="${esc(T(S, 'stress'))}">${esc(stressName(S, k))} ${dlabel(v)}</span>`).join('')}
       ${(c.temps || []).filter(t => t.type !== 'asset').length ? `<span class="tag ink">${c.temps.filter(t => t.type !== 'asset').length} compl.</span>` : ''}
-      <span class="row" style="gap:2px"><button class="icon-btn sm" data-act="pcPP" data-id="${c.id}" data-n="-1" aria-label="Take">−</button><b class="k">${c.pp}</b><button class="icon-btn sm" data-act="pcPP" data-id="${c.id}" data-n="1" aria-label="Give">+</button></span></div>`).join('') || '<span class="small muted">No characters yet.</span>'}</div></div>`);
+      <span class="row" style="gap:2px"><button class="icon-btn sm" data-act="pcPP" data-id="${esc(c.id)}" data-n="-1" aria-label="Take">−</button><b class="k">${esc(c.pp)}</b><button class="icon-btn sm" data-act="pcPP" data-id="${esc(c.id)}" data-n="1" aria-label="Give">+</button></span></div>`).join('') || '<span class="small muted">No characters yet.</span>'}</div></div>`);
   const scene = sceneBlock(S, G);
   return `<div class="pagehead"><div><h1>${esc(T(S, 'gm'))} table</h1><p class="lede">${esc(S.name)}: ${esc(T(S, 'gmc'))}s, the scene, and the pools you spend from.</p></div>
     <div class="acts"><button class="btn ghost" data-act="go" data-tab="dice">Open dice</button></div></div>
@@ -3217,9 +3394,9 @@ function gmcBlock(S, G, g, i) {
       ${g.type === 'major' || g.type === 'boss' || g.type === 'location' || g.type === 'faction' ? `<div><div class="lbl">${g.type === 'location' ? 'Scene distinctions' : esc(T(S, 'distinctions'))}</div>${g.dists.map((d, j) => `<div class="row" style="margin-top:3px"><input class="grow" value="${esc(d.name)}" placeholder="${esc(T(S, 'distinction'))}" ${bindAttr(`${p}.dists.${j}.name`)}><button class="icon-btn sm" data-act="delItem" data-path="${p}.dists" data-i="${j}" aria-label="Remove">✕</button></div>`).join('')}<button class="btn ghost small" style="margin-top:4px" data-act="pushItem" data-path="${p}.dists" data-item='${esc(JSON.stringify({ name: '' }))}'>Add</button></div>` : ''}
       <div><div class="lbl">${esc(T(S, 'sfx'))}</div>${sfxEditor(p + '.sfx', g.sfx, S)}</div>
       ${area(p + '.notes', g.notes, { rows: 1, ph: 'Notes' })}
-      <div class="row"><button class="btn small" data-act="openToggle" data-k="${g.id}">Done editing</button></div></div>`;
+      <div class="row"><button class="btn small" data-act="openToggle" data-k="${esc(g.id)}">Done editing</button></div></div>`;
   } else {
-    const mainDice = g.main && +g.main.count > 0 ? `<div class="row" style="gap:5px">${g.type === 'extra' ? oppBtn(g.main.die, g.main.name || g.name || 'Extra') : `<button class="chip click" data-act="gmcMain" data-i="${i}">${diceRow(Array(+g.main.count).fill(+g.main.die), 'doom')}${esc(g.main.name || 'Main trait')}</button>${g.type !== 'extra' ? `<button class="linkbtn" data-act="gmcKnock" data-i="${i}" title="Effect beat the ${g.type} die: remove one">knock off a die</button>` : ''}`}
+    const mainDice = g.main && +g.main.count > 0 ? `<div class="row" style="gap:5px">${g.type === 'extra' ? oppBtn(g.main.die, g.main.name || g.name || 'Extra') : `<button class="chip click" data-act="gmcMain" data-i="${i}">${diceRow(Array(clamp(+g.main.count || 0, 0, 12)).fill(+g.main.die), 'doom')}${esc(g.main.name || 'Main trait')}</button>${g.type !== 'extra' ? `<button class="linkbtn" data-act="gmcKnock" data-i="${i}" title="Effect beat the ${g.type} die: remove one">knock off a die</button>` : ''}`}
       ${g.scale && on(S, 'scale') ? `<span class="tag ink">scale ${dlabel(g.scale)}</span>` : ''}</div>` : (g.main ? `<span class="tag">Taken out</span>` : '');
     body = `${g.desc ? `<p class="desc small" style="margin:0 0 6px">${esc(g.desc)}</p>` : ''}${mainDice}
       ${g.traits.length ? `<div class="row" style="gap:5px;margin-top:6px">${g.traits.filter(t => t.name).map(t => oppBtn(t.die, t.name)).join('')}</div>` : ''}
@@ -3231,7 +3408,7 @@ function gmcBlock(S, G, g, i) {
   return `<div class="statblock ${g.active ? '' : 'inactive'}"><header><span class="tag ink">${esc(tname)}</span>
     ${edit ? `<input class="grow k" style="font-size:16px;text-transform:uppercase" value="${esc(g.name)}" placeholder="Name" ${bindAttr(p + '.name')}>` : `<span class="nm">${esc(g.name || (g.main && g.main.name) || 'Unnamed')}</span>`}
     <label class="check" title="In the current scene"><input type="checkbox" class="bubble" ${g.active ? 'checked' : ''} ${bindAttr(p + '.active')} data-re><span class="small">in scene</span></label>
-    ${edit ? '' : `<button class="btn quiet small" data-act="openToggle" data-k="${g.id}">Edit</button>`}
+    ${edit ? '' : `<button class="btn quiet small" data-act="openToggle" data-k="${esc(g.id)}">Edit</button>`}
     <button class="icon-btn sm" data-act="dupGMC" data-i="${i}" aria-label="Duplicate" title="Duplicate">⧉</button><button class="icon-btn sm" data-act="delItem" data-path="G.gmcs" data-i="${i}" data-confirm="Remove this ${esc(tname)}?" aria-label="Remove">✕</button></header><div class="bd">${body}</div></div>`;
 }
 function sceneBlock(S, G) {
@@ -3251,7 +3428,7 @@ function orderPanel(S, G, pcs) {
   if (mode === 'initiative') actors.sort((a, b) => (+(G.init[b.id] || 0)) - (+(G.init[a.id] || 0)));
   const label = { action: 'Action order', dramatic: 'Dramatic order', initiative: 'Initiative' }[mode];
   if (mode === 'dramatic') return `<div class="panel"><div class="bar">${label}</div><div class="in"><p class="small" style="margin:0">Whoever wants something leads: they start a contest and the other side tries to stop them. Vary the dramatic lead between contests. ${refTag('p.98')}</p></div></div>`;
-  return `<div class="panel"><div class="bar">${label} · round ${G.round || 1}</div><div class="in"><ul class="orderlist">${actors.map(a => `<li><input type="checkbox" class="bubble" ${acted.has(a.id) ? 'checked' : ''} data-act="actToggle" data-id="${a.id}" aria-label="${esc(a.name)} has acted"><span class="grow ${acted.has(a.id) ? 'acted' : ''} ${a.pc ? 'k' : ''}">${esc(a.name)}</span>
+  return `<div class="panel"><div class="bar">${label} · round ${G.round || 1}</div><div class="in"><ul class="orderlist">${actors.map(a => `<li><input type="checkbox" class="bubble" ${acted.has(a.id) ? 'checked' : ''} data-act="actToggle" data-id="${esc(a.id)}" aria-label="${esc(a.name)} has acted"><span class="grow ${acted.has(a.id) ? 'acted' : ''} ${a.pc ? 'k' : ''}">${esc(a.name)}</span>
       ${mode === 'initiative' ? `<input type="number" style="width:64px" value="${esc(G.init[a.id] || '')}" ${bindAttr('G.init.' + a.id)} data-type="num" data-re aria-label="Initiative">` : ''}</li>`).join('')}</ul>
     <div class="row" style="margin-top:8px"><button class="btn quiet small" data-act="nextRound">Next round</button></div>
     <p class="small muted" style="margin:6px 0 0">${mode === 'action' ? 'Whoever acts picks who goes next; the last to act picks who leads the next round.' : 'Highest goes first.'}</p></div></div>`;
@@ -3260,7 +3437,7 @@ A.addGMC = el => { const S = curS(), G = curG(); const g = newGMC(el.dataset.typ
 A.dupGMC = el => { const G = curG(); const g = clone(G.gmcs[+el.dataset.i]); g.id = uid('g_'); g.name = (g.name || '') + ' 2'; G.gmcs.splice(+el.dataset.i + 1, 0, g); save(); render(); };
 A.gmcOpp = el => { addOpp({ die: +el.dataset.die, label: el.dataset.label }); toast(`${el.dataset.label} added to the opposition`); };
 A.gmcHinder = el => { const G = curG(); addOpp({ die: 4, label: el.dataset.label + ' (d4)' }); G.bank++; save(); toast('d4 added; +1 to the bank'); };
-A.gmcMain = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; for (let k = 0; k < +g.main.count; k++) addOpp({ die: +g.main.die, label: g.main.name || g.name }); if (g.scale) addOpp({ die: +g.scale, label: 'Scale' }); toast('Added to the opposition'); };
+A.gmcMain = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; for (let k = 0; k < Math.min(12, +g.main.count || 0); k++) addOpp({ die: +g.main.die, label: g.main.name || g.name }); if (g.scale) addOpp({ die: +g.scale, label: 'Scale' }); toast('Added to the opposition'); };
 A.gmcKnock = el => { const G = curG(); const g = G.gmcs[+el.dataset.i]; g.main.count = Math.max(0, +g.main.count - 1); save(); render(); toast(g.main.count ? `${g.name || g.main.name}: ${g.main.count} dice left` : `${g.name || g.main.name} is taken out`); };
 A.gmcAddComp = el => { const S = curS(), G = curG(); const g = G.gmcs[+el.dataset.i]; promptBox('Complication on ' + (g.name || 'GMC'), 'Name (starts at d6)', '', n => { g.comps.push({ name: n || T(S, 'complication'), die: 6 }); save(); render(); }, 'Add'); };
 A.gmcComp = el => { const G = curG(); const c = G.gmcs[+el.dataset.i].comps[+el.dataset.j]; const d = stepUp(c.die); if (d > 12) toast('Stepped past d12: taken out!', 'bad'); c.die = Math.min(12, d); save(); render(); };
@@ -3288,7 +3465,7 @@ A.doomRoll = () => { POOL.useDoom = true; DB.ui.oppMode = 'dice'; DB.ui.tab = 'd
 A.crisisAdd = el => { const G = curG(); G.crisis[+el.dataset.i].dice.push(+el.dataset.die); save(); render(); };
 A.crisisDie = el => { const G = curG(); const c = G.crisis[+el.dataset.i]; const j = +el.dataset.j; const d = stepDown(c.dice[j]); if (!d) c.dice.splice(j, 1); else c.dice[j] = d; save(); render(); };
 A.crisisRoll = el => { const G = curG(); const c = G.crisis[+el.dataset.i]; POOL.oppBase = []; POOL.useDoom = false; POOL.opp = c.dice.map(d => ({ id: uid('po_'), die: d, label: c.name || 'Crisis' })); DB.ui.oppMode = 'dice'; DB.ui.tab = 'dice'; A.rollOpp(); };
-A.pcPP = el => { const c = DB.chars[el.dataset.id]; c.pp = Math.max(0, c.pp + (+el.dataset.n)); touch(c); render(); };
+A.pcPP = el => { const c = DB.chars[el.dataset.id]; if (!c) return; c.pp = clamp((+c.pp || 0) + (+el.dataset.n), 0, 99); touch(c); render(); };
 A.actToggle = el => { const G = curG(); const i = G.order.indexOf(el.dataset.id); if (i >= 0) G.order.splice(i, 1); else G.order.push(el.dataset.id); save(); render(); };
 A.nextRound = () => { const G = curG(); G.order = []; G.round = (G.round || 1) + 1; save(); render(); };
 A.beat = el => { const G = curG(); const i = +el.dataset.i; G.timed.used = G.timed.used === i + 1 ? i : i + 1; save(); render(); };
@@ -3324,7 +3501,7 @@ VIEWS.rules = () => {
     if (set.kind === 'fixed' && set.traits.length) inner += `<table class="tbl" style="margin-top:6px"><tr><th>Trait</th><th>Covers</th></tr>${set.traits.map(t => `<tr><td class="k">${esc(t.name)}</td><td>${esc(t.desc)}${(t.sfx || []).length ? `<div class="small muted">${t.sfx.map(x => `<b>${esc(x.name)}:</b> ${esc(x.text)}`).join('<br>')}</div>` : ''}</td></tr>`).join('')}</table>`;
     if (g) inner += `<p class="small muted" style="margin-top:6px">${DICE.filter(d => g[d]).map(d => `${dlabel(d)} ${esc(g[d])}`).join(' · ')}</p>`;
     const mods = [];
-    if (set.statements) mods.push(TRAIT_MODS.statements); if (set.sfx && set.kind !== 'distinctions') mods.push(TRAIT_MODS.sfx); if (set.specialties) mods.push(TRAIT_MODS.specialties); if (set.split) mods.push(TRAIT_MODS.split); if (set.pyramid) mods.push(TRAIT_MODS.pyramid);
+    if (set.statements) mods.push(TRAIT_MODS.statements); if (set.sfx && set.kind !== 'distinctions') mods.push(TRAIT_MODS.sfx); if (set.specialties) { mods.push(TRAIT_MODS.specialties); if (S.spec.multiLevel) mods.push(TRAIT_MODS.multiLevel); } if (set.split) mods.push(TRAIT_MODS.split); if (set.pyramid) mods.push(TRAIT_MODS.pyramid);
     if (set.kind === 'distinctions') { if (S.dist.highlightSet) mods.push(TRAIT_MODS.highlight); }
     if (set.kind === 'powersets') mods.push(TRAIT_MODS.limits);
     if (mods.length) inner += mods.map(m => `<p class="small" style="margin:4px 0 0"><b class="k">${esc(m.name)}</b> ${refTag(m.ref)} ${esc(m.sum)}</p>`).join('');
@@ -3358,7 +3535,7 @@ VIEWS.rules = () => {
     <section class="sec"><div class="sec-head"><h2>Making a character</h2>${refTag('p.67')}</div><ol class="howto">${steps.map(s => `<li><div>${s}</div></li>`).join('')}</ol></section>
     <section class="sec"><div class="sec-head"><h2>Mods in play</h2>${refTag('p.248')}</div>${modsOn || '<p class="muted">Only the core rules.</p>'}</section>
     <section class="sec"><div class="sec-head"><h2>Core rules</h2></div><div class="rulegrid">${CORE_RULES.map(r => `<div class="rule"><h4><span>${esc(r.h)}</span>${refTag(r.ref)}</h4><p>${esc(r.t.replace(/plot point/g, pp))}</p></div>`).join('')}</div>
-    <h3 style="margin-top:18px">Difficulty</h3><table class="tbl" style="max-width:560px"><tr><th>Difficulty</th><th>Dice</th><th>Static</th></tr>${DIFFICULTY.map(d => `<tr><td class="k">${esc(d.name)}</td><td><span class="row" style="gap:3px">${diceRow(d.dice)}</span></td><td>${d.stat}</td></tr>`).join('')}</table></section>
+    <h3 style="margin-top:18px">Difficulty ${refTag('p.18')}</h3><table class="tbl" style="max-width:560px"><tr><th>Difficulty</th><th>Dice</th><th>Static</th></tr>${DIFFICULTY.map(d => `<tr><td class="k">${esc(d.name)}</td><td><span class="row" style="gap:3px">${diceRow(d.dice)}</span></td><td>${d.stat}</td></tr>`).join('')}</table></section>
     <p class="small muted">Page numbers refer to the Cortex Prime Game Handbook (2nd printing). Summaries are short paraphrases; the handbook has the full rules.</p>`;
 };
 function hlNames(S, d) { const hs = byId(S.sets, S.dist.highlightSet); if (!hs) return ''; const n = (d.hl || []).map(id => (byId(hs.traits, id) || {}).name).filter(Boolean); return n.length ? `<p class="small muted">Highlights: ${esc(n.join(', '))}</p>` : ''; }
@@ -3383,7 +3560,7 @@ function creationSteps(S) {
   if (S.sets.some(x => x.specialties)) payers.push('specialties');
   if (payers.length && +S.creation.pool) steps.push(`<b class="k">Spend ${S.creation.pool} ${esc(S.creation.poolName.toLowerCase())}</b> on ${esc(payers.join(', '))}.`);
   if (on(S, 'milestones')) steps.push(`<b class="k">Choose two milestones</b>, one shared with the group and one personal.`);
-  steps.push(`<b class="k">Start play</b> with ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())}.`);
+  const ppm = S.opt.ppMode || 'atleast'; steps.push(ppm === 'd4' ? `<b class="k">Start play</b> by rolling a d4 for ${esc(T(S, 'pps').toLowerCase())}.` : ppm === 'rolloff' ? `<b class="k">Start play</b> with a prime-set roll-off: highest total gets 3 ${esc(T(S, 'pps').toLowerCase())}, lowest 1, everyone else 2.` : ppm === 'add' ? `<b class="k">Start play</b> gaining ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())} on top of any left over.` : `<b class="k">Start play</b> with at least ${startPP(S)} ${esc(T(S, startPP(S) === 1 ? 'pp' : 'pps').toLowerCase())} (unspent points carry over).`);
   return steps;
 }
 
@@ -3391,13 +3568,13 @@ function creationSteps(S) {
 function pathMapView(S) {
   const pcs = charsOf(S);
   const W = 1000, H = 720, cx = W / 2, cy = H / 2, R = Math.min(250, 120 + pcs.length * 30);
-  const nodes = {}, edges = [];
-  const pcPos = {};
+  const nodes = Object.create(null), edges = [];
+  const pcPos = Object.create(null);
   pcs.forEach((c, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, pcs.length); pcPos[c.id] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), a }; });
-  const nameToPc = {}; pcs.forEach(c => { if (c.name) nameToPc[c.name.toLowerCase()] = c.id; });
+  const nameToPc = Object.create(null); pcs.forEach(c => { const k = asStr(c.name).toLowerCase(); if (k && !nameToPc[k]) nameToPc[k] = c.id; });
   pcs.forEach(c => {
-    Object.values(c.pathways || {}).forEach(rec => (rec.els || []).forEach(e => {
-      if (!(e.name || '').trim()) return;
+    Object.values(isObj(c.pathways) ? c.pathways : {}).forEach(rec => (isObj(rec) && Array.isArray(rec.els) ? rec.els : []).forEach(e => {
+      if (!isObj(e) || !asStr(e.name).trim()) return; e = Object.assign({}, e, { name: asStr(e.name), link: asStr(e.link) });
       if (e.type === 'pc') { const o = nameToPc[e.name.toLowerCase()]; if (o) edges.push({ from: c.id, to: 'pc:' + o, label: e.link, pc: true }); return; }
       const key = (e.type === 'circle' || e.type === 'triangle' ? e.type : 'res') + ':' + e.name.trim().toLowerCase();
       if (!nodes[key]) nodes[key] = { key, name: e.name.trim(), type: e.type, links: [] };
@@ -3442,7 +3619,8 @@ function pathMapView(S) {
   return `<div class="pagehead"><div><h1>Pathways map</h1><p class="lede">${esc(S.name)}: the people, places and situations your characters are tied to.</p></div>
     <div class="acts"><button class="btn quiet" data-act="print">Print</button><button class="btn quiet" data-act="cview" data-v="list">Back to characters</button></div></div>
     ${empty ? `<div class="empty" style="margin-bottom:16px"><p>Elements appear here as players fill in their pathways stages in the builder.</p></div>` : ''}
-    <svg class="pmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pathways map">${svg}</svg>
+    <svg class="pmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pathways map for ${esc(S.name)}">${svg}</svg>
+    ${list.length ? `<ul class="small">${list.map(n => `<li><b>${esc(n.name)}</b> — linked to ${n.links.map(id => esc((pcs.find(c => c.id === id) || {}).name || 'a character')).join(', ')}</li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin-top:8px">Rectangle: player character · Circle: secondary character · Triangle: situation · Diamond: resource (extra, organization, prop or location). Elements with the same name are merged, so shared connections meet in the middle.</p>`;
 }
 
@@ -3573,7 +3751,7 @@ function netConnect() {
 }
 function netWipeLocal() {   // the player app keeps nothing that isn't the signed-in account's
   Object.keys(NET.subs).forEach(netUnwatch);
-  DB.settings = {}; DB.chars = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = '';
+  DB.settings = {}; DB.chars = {}; DB.gm = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = ''; DB.net.name = ''; DB.net.email = ''; DB.net.codeDraft = ''; NET.pw = '';
   DB.ui.settingId = null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = 'home';
   NET.seen = {}; NET.sent = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }   // right away, not on the usual delay
@@ -3600,7 +3778,8 @@ async function netOnUser(changed) {
   Object.entries(tabs).forEach(([tid, t]) => {
     const role = t.role || 'player';
     if (APP_MODE !== 'play' && role !== 'gm') return;   // the GM app only runs your own campaigns; you play the others in the player app
-    if (!DB.net.tables[tid]) DB.net.tables[tid] = { role, settingId: null, name: t.name || 'Campaign', joined: now() };
+    if (!DB.net.tables[tid]) DB.net.tables[tid] = { role, settingId: null, name: t.name || 'Campaign', code: t.code || '', joined: now() };
+    else if (t.code && !DB.net.tables[tid].code) DB.net.tables[tid].code = t.code;
   });
   if (!doc.name && DB.net.name) NET.db.collection('users').doc(me).set({ name: DB.net.name }, { merge: true }).catch(() => { });
   Object.entries(DB.net.tables).forEach(([tid, T]) => { if (!T.gone) netWatch(tid); });
@@ -3640,9 +3819,10 @@ async function netSaveName() {
     toast('Name saved');
   } catch (e) { toast('Couldn\'t save your name: ' + (e.message || e), 'bad'); }
 }
-function netUserDoc(tid, role, name) {
+function netUserDoc(tid, role, name, code) {
   if (!NET.db) return;
-  NET.db.collection('users').doc(netUid()).set({ tables: { [tid]: { role, name: name || 'Campaign', at: Date.now() } } }, { merge: true }).catch(() => { });
+  const entry = { role, name: name || 'Campaign', at: Date.now() }; if (code) entry.code = code;
+  NET.db.collection('users').doc(netUid()).set({ tables: { [tid]: entry } }, { merge: true }).catch(() => { });
 }
 function netUserDocDrop(tid) {
   if (!NET.db || !NET.user) return;
@@ -3662,7 +3842,7 @@ function netWatch(tid) {
   u.push(ref.onSnapshot(s => netOnTable(tid, s), fail));
   const cq = T.role === 'gm' ? ref.collection('chars') : ref.collection('chars').where('hidden', '==', false);
   u.push(cq.onSnapshot(qs => netOnChars(tid, qs), fail));
-  u.push(ref.collection('members').onSnapshot(qs => { NET.members[tid] = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
+  u.push(ref.collection('members').onSnapshot(qs => { const gmUid = (NET.meta[tid] || {}).gm; NET.members[tid] = qs.docs.map(d => { const m = Object.assign({ uid: d.id }, d.data()); m.name = asStr(m.name).slice(0, 40); m.role = gmUid ? (m.uid === gmUid ? 'gm' : 'player') : (m.role === 'gm' ? 'gm' : 'player'); m.joined = asNum(m.joined, 0, 4102444800000, 0); return m; }).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
   u.push(ref.collection('rolls').orderBy('at', 'desc').limit(30).onSnapshot(qs => netOnRolls(tid, qs), fail));
   u.push(ref.collection('checks').orderBy('created', 'desc').limit(20).onSnapshot(qs => netOnChecks(tid, qs), fail));
   NET.subs[tid] = u;
@@ -3678,6 +3858,7 @@ function netTableGone(tid, why) {
   netUnwatch(tid); T.gone = why;
   const keep = APP_MODE === 'play' ? '' : ' Your copy stays in your vault.';
   toast(why === 'closed' ? `“${T.name}” was closed by the GM.${keep}` : why === 'removed' ? `You're no longer in “${T.name}”.${keep}` : `Firebase refused access to “${T.name}”. Check the security rules.`, 'bad');
+  if (why === 'closed' || why === 'removed') netUserDocDrop(tid);
   save(); netRender();
 }
 function netOnTable(tid, snap) {
@@ -3694,7 +3875,9 @@ function netOnTable(tid, snap) {
     const unsent = local && NET.sent[key] !== undefined && netJsonS(local) !== NET.sent[key];
     if (!(amGM && unsent && (local.updated || '') > (d.settingUpdated || ''))) {
       let s; try { s = JSON.parse(d.settingJson); } catch (e) { return; }
-      if (T.settingId) s.id = T.settingId;
+      if (!isObj(s)) return;
+      cleanDeep(s, 0);
+      if (T.settingId) s.id = T.settingId; else if (!safeId(s.id)) s.id = uid('s_');
       s.table = tid; s.lock = amGM ? null : { hash: '', at: now(), table: true };
       DB.settings[s.id] = normalizeSetting(s); T.settingId = s.id;
       Object.values(DB.chars).forEach(c => { if (c.settingId === s.id) normalizeChar(c, DB.settings[s.id]); });
@@ -3715,19 +3898,22 @@ function netOnChars(tid, qs) {
       delete NET.seen[key]; delete NET.sent[key]; return;
     }
     const d = ch.doc.data();
+    if (!safeId(id) || typeof d.json !== 'string' || d.json.length > 1000000) return;
     if (d.json === NET.seen[key]) return;
     const local = DB.chars[id];
     if (local && NET.sent[key] !== undefined && netJsonC(local) !== NET.sent[key] && (local.updated || '') > (d.updated || '')) return; // our newer edit goes out on the next scan
     let c; try { c = JSON.parse(d.json); } catch (e) { return; }
-    c.id = id; c.table = tid; c.owner = d.owner; c.ownerName = d.ownerName || ''; c.hidden = !!d.hidden;
-    const S = DB.settings[c.settingId] || DB.settings[T.settingId];
+    if (!isObj(c)) return;
+    cleanDeep(c, 0); cleanPortrait(c);
+    c.id = id; c.table = tid; c.owner = asStr(d.owner); c.ownerName = asStr(d.ownerName).slice(0, 60); c.hidden = !!d.hidden;
+    const S = DB.settings[T.settingId] || DB.settings[c.settingId];
     if (S) { c.settingId = S.id; normalizeChar(c, S); }
     DB.chars[id] = c; NET.seen[key] = d.json; NET.sent[key] = netJsonC(c); changed = true;
   });
   if (changed) { save(); netRender(); }
 }
 function netOnRolls(tid, qs) {
-  const list = qs.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  const list = qs.docs.map(d => { const r = Object.assign({ id: d.id }, d.data()); r.who = asStr(r.who).slice(0, 80); r.name = asStr(r.name).slice(0, 60); r.text = asStr(r.text).slice(0, 500); r.at = Math.min(asNum(r.at, 0, 4102444800000, 0), Date.now()); return r; });
   if (NET.rollInit[tid]) {
     qs.docChanges().forEach(ch => {
       if (ch.type !== 'added') return; const r = ch.doc.data();
@@ -3755,9 +3941,11 @@ const netScan = debounce(() => {
     if (T.role === 'gm' && S && S.table === tid) {
       const j = netJsonS(S), key = 's:' + tid;
       if (j !== NET.sent[key]) {
-        if (j.length > 900000) return toast('This setting is too big to share online.', 'bad');
+        if (new Blob([j]).size > 950000) toast('This setting is too big to share online.', 'bad');
+        else {
         NET.sent[key] = j; NET.seen[key] = j;
         ref.update({ settingJson: j, name: S.name || 'Untitled setting', settingUpdated: S.updated || '', at: Date.now() }).catch(e => netWriteErr(e, key, 'the setting'));
+        }
       }
     }
     Object.values(DB.chars).forEach(c => {
@@ -3765,7 +3953,7 @@ const netScan = debounce(() => {
       if (!c.owner) { c.owner = me; c.ownerName = DB.net.name || ''; }
       const j = netJsonC(c), key = 'c:' + c.id;
       if (j === NET.sent[key]) return;
-      if (j.length > 900000) { if (!NET.errShown[key]) { NET.errShown[key] = true; toast(`${c.name || 'A character'} is too big to share. Try a smaller portrait.`, 'bad'); } return; }
+      if (new Blob([j]).size > 950000) { if (!NET.errShown[key]) { NET.errShown[key] = true; toast(`${c.name || 'A character'} is too big to share. Try a smaller portrait.`, 'bad'); } return; }
       NET.sent[key] = j; NET.seen[key] = j;
       ref.collection('chars').doc(c.id).set({ owner: c.owner, ownerName: c.ownerName || '', name: c.name || '', hidden: !!c.hidden, json: j, updated: c.updated || '', by: me, at: Date.now() })
         .catch(e => netWriteErr(e, key, c.name || 'a character'));
@@ -3806,14 +3994,15 @@ document.addEventListener('input', e => { if (e.target && e.target.id === 'netPw
 /* ---------- campaign life cycle ---------- */
 async function netNewCode(tid, quiet) {
   const ref = tableRef(tid), me = netUid(), T = DB.net.tables[tid];
-  const old = (NET.meta[tid] || {}).code;
+  const old = (T && T.code) || (NET.meta[tid] || {}).code;
   for (let i = 0; i < 6; i++) {
     const code = netRand(6, CODE_AL);
     try {
       const s = await NET.db.collection('codes').doc(code).get();
       if (s.exists) continue;
       await NET.db.collection('codes').doc(code).set({ table: tid, gm: me, name: (T && T.name) || 'Campaign', at: Date.now() });
-      await ref.update({ code });
+      if (T) { T.code = code; netUserDoc(tid, 'gm', T.name, code); save(); }
+      ref.update({ code: firebase.firestore.FieldValue.delete() }).catch(() => { }); // scrub legacy copies; the code never lives on the table
       if (old && old !== code) NET.db.collection('codes').doc(old).delete().catch(() => { });
       if (!quiet) toast('New room code: ' + netCodeFmt(code) + '. The old one no longer works.');
       return code;
@@ -3825,6 +4014,8 @@ async function netCreateTable(S, bring) {
   if (!(await netConnect()) || !NET.user) return toast(NET.err || 'Sign in first', 'bad');
   if (!DB.net.name.trim()) DB.net.name = 'GM';
   const tid = netId(20), me = netUid(), ref = tableRef(tid);
+  const j0 = netJsonS(S);
+  if (new Blob([j0]).size > 950000) return toast('This setting is too big to share online. Try smaller portraits or fewer library entries.', 'bad');
   S.lock = null; S.table = tid; touch(S);
   const j = netJsonS(S);
   try {
@@ -3862,12 +4053,12 @@ async function netPeek(tid) {
   render();
 }
 async function netJoin(tid, name) {
-  name = (name || '').trim();
+  name = (name || '').trim().slice(0, 40);
   if (!name) return toast('Add your name so the GM knows who joined.', 'bad');
   if (!(await netConnect()) || !NET.user) return toast('Sign in first.', 'bad');
   const ref = tableRef(tid);
   let snap; try { snap = await ref.get(); } catch (e) { return toast('Couldn\'t read that campaign: ' + e.message, 'bad'); }
-  if (!snap.exists) return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
+  if (!snap.exists || snap.data().closed) return toast('That campaign is gone. Ask your GM for a new code.', 'bad');
   const d = snap.data(), me = netUid(), role = d.gm === me ? 'gm' : 'player';
   try { await ref.collection('members').doc(me).set({ name, role, joined: Date.now() }); }
   catch (e) { return toast(d.open === false ? 'Your GM has closed this campaign to new players.' : 'Couldn\'t join: ' + (e.message || e), 'bad'); }
@@ -3901,12 +4092,13 @@ function netForget(tid, localOnly) {
 }
 async function netLeave(tid) {
   const T = DB.net.tables[tid];
-  if (!T.gone && NET.db) { try { await tableRef(tid).collection('members').doc(netUid()).delete(); } catch (e) { } }
+  if (!T.gone && NET.db) { try { await tableRef(tid).collection('members').doc(netUid()).delete(); } catch (e) { return toast('Couldn\'t leave: ' + (e.message || e), 'bad'); } }
   netForget(tid); toast(APP_MODE === 'play' ? 'You left the campaign.' : 'You left the campaign. Your copy stays in your vault.');
 }
 async function netClose(tid) {
   const ref = tableRef(tid); netUnwatch(tid);
-  const code = (NET.meta[tid] || {}).code;
+  const code = (DB.net.tables[tid] || {}).code || (NET.meta[tid] || {}).code;
+  let closedOk = true;
   try {
     await ref.update({ closed: true, open: false, at: Date.now() });
     if (code) await NET.db.collection('codes').doc(code).delete();
@@ -3915,8 +4107,8 @@ async function netClose(tid) {
       await Promise.all(qs.docs.map(d => d.ref.delete()));
     }
     await ref.delete();
-  } catch (e) { toast('Firebase didn\'t remove everything: ' + (e.message || e), 'bad'); }
-  netForget(tid); toast('Campaign closed. The setting and characters stay in your vault.');
+  } catch (e) { closedOk = false; toast('Firebase didn\'t remove everything: ' + (e.message || e) + ' The campaign is still in your list so you can try again.', 'bad'); netWatch(tid); render(); }
+  if (closedOk) { netForget(tid); toast('Campaign closed. The setting and characters stay in your vault.'); }
 }
 
 /* ---------- shared pieces of UI ---------- */
@@ -3935,7 +4127,7 @@ function netCharTag(c) {
 function netCharBanner(C) {
   if (!C || !netT(C)) return '';
   if (netReadOnly(C)) return `<div class="lockbanner"><div><b>${esc(C.name || 'This character')}</b> <span class="small">belongs to ${esc(C.ownerName || 'another player')}. You can look, but only they and the GM can change it.</span></div><button class="btn quiet small" data-act="dupChar">Make my own copy</button></div>`;
-  if (C.hidden) return `<div class="lockbanner"><div><b>Hidden from players.</b> <span class="small">Only you can see this character in the campaign.</span></div><button class="btn quiet small" data-act="netHide" data-id="${C.id}" data-v="0">Show to players</button></div>`;
+  if (C.hidden) return `<div class="lockbanner"><div><b>Hidden from players.</b> <span class="small">Only you can see this character in the campaign.</span></div><button class="btn quiet small" data-act="netHide" data-id="${esc(C.id)}" data-v="0">Show to players</button></div>`;
   return '';
 }
 function netLockBanner(S) {
@@ -3948,7 +4140,7 @@ function netRollFeed(S) {
   const list = NET.rolls[S.table] || [];
   return `<section class="sec" style="margin-top:22px"><div class="sec-head"><h2>Campaign rolls</h2>
       <label class="check"><input type="checkbox" class="bubble" ${DB.net.shareRolls ? 'checked' : ''} data-bind="N.shareRolls" data-re><span class="small">Share my rolls</span></label></div>
-    <ul class="loglist">${list.map(r => `<li><span class="muted small">${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span> <b class="k">${esc(r.who || 'Loose dice')}</b>${r.name && r.name !== r.who ? ` <span class="small muted">(${esc(r.name)})</span>` : ''} ${esc(r.text)}</li>`).join('') || '<li class="muted">No rolls in this campaign yet.</li>'}</ul></section>`;
+    <ul class="loglist">${list.map(r => `<li><span class="muted small logtime">${esc(new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <b class="k">${esc(r.who || 'Loose dice')}</b>${r.name && r.name !== r.who ? ` <span class="small muted">(${esc(r.name)})</span>` : ''} ${esc(r.text)}</li>`).join('') || '<li class="muted">No rolls in this campaign yet.</li>'}</ul></section>`;
 }
 /* sign-in box used by both apps */
 function netAuthPanel(intro) {
@@ -4001,7 +4193,7 @@ VIEWS.online = () => {
   const list = tables.length ? tables.map(([tid, T]) => netTableCard(tid, T)).join('') : '<p class="small muted">None yet. Start one from a setting.</p>';
   const settings = Object.values(DB.settings).filter(s => !s.lock && !netT(s)).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const start = `<div class="panel"><div class="bar">Start a campaign</div><div class="in stack">
-      ${settings.length ? `<label class="fld"><span>Setting</span><select id="netPick" data-bind="N.pick">${settings.map(s => `<option value="${s.id}" ${s.id === netPickId(settings) ? 'selected' : ''}>${esc(s.name || 'Untitled')} (${plural(charsOf(s).length, 'character')})</option>`).join('')}</select></label>
+      ${settings.length ? `<label class="fld"><span>Setting</span><select id="netPick" data-bind="N.pick">${settings.map(s => `<option value="${esc(s.id)}" ${s.id === netPickId(settings) ? 'selected' : ''}>${esc(s.name || 'Untitled')} (${plural(charsOf(s).length, 'character')})</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" class="bubble" id="netBring" data-bind="N.bring" ${DB.net.bring === false ? '' : 'checked'}><span>Bring my characters for it</span></label>
       <div class="row"><button class="btn" data-act="netCreate">Put it online</button><span class="small muted grow">Players get a locked copy of the rules. Keep designing; they see your changes live.</span></div>`
       : '<p class="small muted">Create or unlock a setting in your vault first.</p>'}
@@ -4023,7 +4215,7 @@ function netSetupPanel() {
 function netTableCard(tid, T) {
   const S = DB.settings[T.settingId];
   const members = NET.members[tid] || [];
-  const meta = NET.meta[tid] || {};
+  const meta = Object.assign({}, NET.meta[tid] || {}); if (!meta.code && T.code) meta.code = T.code;
   const chars = S ? charsOf(S).filter(c => c.table === tid) : [];
   if (T.gone) return `<div class="card"><div class="row"><h3 class="grow" style="margin:0">${esc(T.name || 'Campaign')}</h3><span class="tag ink">${T.gone === 'closed' ? 'Closed' : T.gone === 'removed' ? 'Removed' : 'No access'}</span></div>
     <p class="small muted">The local copy of the setting and characters stays in your vault.</p><button class="btn quiet small" data-act="netForget" data-tid="${tid}">Remove from this list</button></div>`;
@@ -4033,8 +4225,8 @@ function netTableCard(tid, T) {
       <div class="row" style="gap:6px">${meta.code ? `<button class="btn small" data-act="netCopy" data-text="${esc(netPlayLink(meta.code))}">Copy join link</button>` : ''}<button class="btn ghost small" data-act="netCodeNew" data-tid="${tid}">${meta.code ? 'New code' : 'Make a code'}</button></div></div>
     <label class="check" style="margin-top:8px"><input type="checkbox" class="bubble" data-act-change="netOpen" data-tid="${tid}" ${meta.open === false ? '' : 'checked'}><span>Let new players join with the code</span></label>
     ${members.length ? `<ul class="netmembers">${members.map(m => `<li><b>${esc(m.name || 'Someone')}</b>${m.role === 'gm' ? ' <span class="tag">GM</span>' : ''}${m.uid === netUid() ? ' <span class="small muted">(you)</span>' : ''}
-      ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${m.uid}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
-    <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${S.id}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${S.id}" data-tab="designer">Design</button>` : ''}
+      ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${esc(m.uid)}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
+    <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="designer">Design</button>` : ''}
       <span class="grow"></span><button class="btn quiet small" data-act="netCloseAsk" data-tid="${tid}">Close campaign</button></div></div>`;
 }
 
@@ -4080,7 +4272,7 @@ A.netHandAsk = () => {
   const ms = NET.members[C.table] || [];
   closeModal();
   openModal('Hand to a player', `<p class="prose small">The player you pick can edit ${esc(C.name || 'this character')} from their own account. You can still edit it as GM.</p>
-    <label class="fld"><span>Player</span><select id="handTo">${ms.map(m => `<option value="${m.uid}" ${m.uid === C.owner ? 'selected' : ''}>${esc(m.name || 'Someone')}${m.role === 'gm' ? ' (GM)' : ''}</option>`).join('')}</select></label>`,
+    <label class="fld"><span>Player</span><select id="handTo">${ms.map(m => `<option value="${esc(m.uid)}" ${m.uid === C.owner ? 'selected' : ''}>${esc(m.name || 'Someone')}${m.role === 'gm' ? ' (GM)' : ''}</option>`).join('')}</select></label>`,
     { actions: `<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" id="handGo">Hand over</button>` });
   $('#handGo').onclick = () => { const m = ms.find(x => x.uid === $('#handTo').value); if (!m) return; C.owner = m.uid; C.ownerName = m.name || ''; if (m.role !== 'gm') { C.hidden = false; if (!C.player) C.player = m.name || ''; } touch(C); closeModal(); render(); toast(`${C.name || 'Character'} now belongs to ${m.name || 'them'}`); };
 };
@@ -4111,7 +4303,7 @@ function renderPlayBar(S, tabs, dark) {
       <option value="" ${S ? '' : 'selected'}>Your campaigns</option>
       ${camps.map(T => `<option value="${T.settingId}" ${S && S.id === T.settingId ? 'selected' : ''}>${esc(T.name || 'Campaign')}</option>`).join('')}
     </select></label>` : ''}
-    <nav class="tabs" aria-label="Sections">${tabs.length > 1 ? tabs.map(t => `<button class="tab" data-act="go" data-tab="${t.id}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('') : ''}</nav>
+    <nav class="tabs" aria-label="Sections">${tabs.length > 1 ? tabs.map(t => `<button class="tab" data-act="go" data-tab="${esc(t.id)}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('') : ''}</nav>
     <div class="bar-right">${netAskPill()}${netBadge()}
       <button class="icon-btn" data-act="toggleTheme" title="Switch to ${dark ? 'Handbook (light)' : 'Neon (dark)'} theme" aria-label="Switch theme">${dark ? '☀' : '☾'}</button>
     </div></div>`;
@@ -4150,7 +4342,7 @@ function playCard(tid, T, me) {
   const members = (NET.members[tid] || []).filter(m => m.role !== 'gm');
   return `<div class="card playcard"><button class="ccard" style="border:0;padding:0;box-shadow:none;width:100%;text-align:left" data-act="netOpenC" data-tid="${tid}">
       <div class="grow"><div class="nm">${esc(T.name || 'Campaign')}</div><div class="cn">Run by ${esc(T.gmName || 'your GM')}${S && S.tagline ? ' · ' + esc(S.tagline) : ''}</div></div></button>
-    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${mine.length ? mine.map(c => `<button class="tag ok" data-act="netOpenChar" data-tid="${tid}" data-id="${c.id}" style="cursor:pointer;border:0">${esc(c.name || 'Unnamed')}</button>`).join('') : `<span class="small muted">${S ? 'No character yet' : 'Loading…'}</span>`}
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${mine.length ? mine.map(c => `<button class="tag ok" data-act="netOpenChar" data-tid="${tid}" data-id="${esc(c.id)}" style="cursor:pointer;border:0">${esc(c.name || 'Unnamed')}</button>`).join('') : `<span class="small muted">${S ? 'No character yet' : 'Loading…'}</span>`}
       <span class="grow"></span>${members.length ? `<span class="small muted">${plural(members.length, 'player')}</span>` : ''}</div>
     <div class="row" style="margin-top:10px"><button class="btn small" data-act="netOpenC" data-tid="${tid}" ${S ? '' : 'disabled'}>Play</button></div></div>`;
 }
@@ -4194,7 +4386,14 @@ function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
   const first = !NET.checks[tid];
-  const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x); return x; });
+  const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x).slice(0, 40).map(netCleanRound);
+    if (!CHECK_NAMES[x.type]) x.type = 'other';
+    if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
+    if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
+    x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
+    if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
+    x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
+    return x; });
   NET.checks[tid] = list;
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
@@ -4209,6 +4408,13 @@ function netOnChecks(tid, qs) {
   });
   renderBar();
   if (DB.ui.tab === 'dice' && curS() && curS().table === tid) netRender();
+}
+function netCleanRound(r) {
+  if (!isObj(r)) return { side: 'player', who: '', total: 0, effect: 0, dice: [], hitches: 0, botch: false };
+  return { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
+    effect: DICE.includes(+r.effect) ? +r.effect : 0, hitches: asNum(r.hitches, 0, 20, 0), botch: !!r.botch, giveIn: !!r.giveIn,
+    static: r.static == null ? undefined : asNum(r.static, 0, 99, 0),
+    dice: (Array.isArray(r.dice) ? r.dice : []).slice(0, 24).filter(isObj).map(d => ({ d: DICE.includes(+d.d) ? +d.d : 6, v: asNum(d.v, 1, 12, 1), r: ['total', 'effect', 'res', ''].includes(d.r) ? d.r : '' })) };
 }
 function netRoundsArr(x) {
   if (Array.isArray(x.rounds)) return x.rounds;
@@ -4255,6 +4461,8 @@ function netFreshRoll(chk, tid) {
     return { kind: 'opp', total: oppTotalNow(O), effect: O.static != null ? 0 : oppEffectNow(O), hitches: O.hitches || 0, botch: false, static: O.static, dice: O.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })) };
   }
   const R = POOL.last, o = outcome(Object.assign({}, R, { target: null }), S || {});
+  if (o.overKeep || o.overEff) return null;
+  if (T.role !== 'gm' && chk.charId && R.charId !== chk.charId) return null;
   const C = DB.chars[R.charId];
   return { kind: 'pool', total: o.total, effect: o.effects[0] || 0, hitches: o.hitches, botch: o.botch, who: C ? C.name : '', dice: R.results.map(r => ({ d: r.die, v: r.val, r: r.role || '' })).concat((R.hero || []).map(h => ({ d: h.die, v: h.val, r: h.val > 1 ? 'total' : '' }))).concat((R.resRolls || []).map(x => ({ d: x.die, v: x.val, r: 'res' }))) };
 }
@@ -4277,7 +4485,7 @@ function netResolve(chk, rounds) {
   if (!chk.both || n >= 2) {
     if (n < 2) return { turn: null, status: 'done', winner: null, margin: 0, heroic: 0 };
     const p = rounds.find(r => r.side === 'player'), g = rounds.find(r => r.side === 'gm');
-    return { turn: null, status: 'done', winner: p.total === g.total ? null : p.total > g.total ? 'player' : 'gm', margin: Math.abs(p.total - g.total), heroic: 0 };
+    return { turn: null, status: 'done', winner: null, margin: Math.abs(p.total - g.total), heroic: 0 };
   }
   return { turn: other(last.side), status: 'open' };
 }
@@ -4318,7 +4526,7 @@ A.netLockIn = async el => {
   const who = side === 'gm' ? 'Opposition' : (f.who || chk.charName || DB.net.name || 'Player');
   const round = { side, who, total: f.total, effect: f.effect, dice: f.dice, hitches: f.hitches, botch: !!f.botch, at: Date.now() };
   if (f.static != null) round.static = f.static;
-  if (await netAppend(tid, chk, round)) { if (f.kind === 'pool') POOL.last = null; else POOL.opRoll = null; render(); }
+  if (await netAppend(tid, chk, round)) { releasePPGain(); if (f.kind === 'pool') POOL.last = null; else POOL.opRoll = null; render(); }
 };
 A.netGiveIn = el => {
   const tid = el.dataset.tid, chk = netChecks(tid).find(c => c.id === el.dataset.id);
@@ -4327,7 +4535,7 @@ A.netGiveIn = el => {
   confirmBox(side === 'gm' ? 'Give in? The player wins the contest and describes how.' : `Give in? You lose on your own terms, take no complication, and ${chk.charName || 'your character'} earns 1 plot point.`, async () => {
     if (await netAppend(tid, chk, { side, who: side === 'gm' ? 'Opposition' : (chk.charName || DB.net.name), giveIn: true, total: 0, effect: 0, dice: [], hitches: 0, botch: false, at: Date.now() })) {
       const C = DB.chars[chk.charId];
-      if (side === 'player' && C && netCanWrite(C)) { C.pp = (+C.pp || 0) + 1; touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
+      if (side === 'player' && C && netCanWrite(C)) { C.pp = Math.min(99, (+C.pp || 0) + 1); touch(C); toast(`${C.name || 'Your character'} earns 1 plot point.`); }
       render();
     }
   }, 'Give in');
@@ -4346,11 +4554,11 @@ A.netAsk = el => {
   if (!members.length) return toast('No players have joined yet.', 'bad');
   const pick = el.dataset.uid || members[0].uid;
   const charsFor = u => charsOf(S).filter(c => c.owner === u);
-  const charOpts = u => charsFor(u).map(c => `<option value="${c.id}">${esc(c.name || 'Unnamed')}</option>`).join('') + '<option value="">No particular character</option>';
+  const charOpts = u => charsFor(u).map(c => `<option value="${esc(c.id)}">${esc(c.name || 'Unnamed')}</option>`).join('') + '<option value="">No particular character</option>';
   const statics = DIFFICULTY.map(d => `<option value="s${d.stat}">${esc(d.name)}: ${d.stat}</option>`).join('');
   const dice = DIFFICULTY.map(d => `<option value="d${d.dice.join(',')}" ${d.dice[0] === 8 ? 'selected' : ''}>${esc(d.name)}: ${d.dice.map(x => 'd' + x).join(' ')}</option>`).join('');
   openModal('Ask for a roll', `<div class="stack">
-    <label class="fld"><span>Player</span><select id="askWho">${members.map(m => `<option value="${m.uid}" ${m.uid === pick ? 'selected' : ''}>${esc(m.name || 'Someone')}</option>`).join('')}</select></label>
+    <label class="fld"><span>Player</span><select id="askWho">${members.map(m => `<option value="${esc(m.uid)}" ${m.uid === pick ? 'selected' : ''}>${esc(m.name || 'Someone')}</option>`).join('')}</select></label>
     <label class="fld"><span>Character</span><select id="askChar">${charOpts(pick)}</select></label>
     <div class="fld"><span>Kind of roll</span><div class="seg" id="askType"><button data-v="test" aria-pressed="true">Test</button><button data-v="contest" aria-pressed="false">Contest</button><button data-v="other" aria-pressed="false">Other</button></div></div>
     <label class="fld"><span>What's it for?</span><input id="askLabel" placeholder="e.g. Climb the palace wall" maxlength="120"></label>
@@ -4391,8 +4599,8 @@ function netDie(r) { return dieSvg(r.d, r.r === 'res' ? 'free' : r.v === 1 ? 'hi
 function netRoundHtml(chk, r) {
   const name = r.side === 'gm' ? (r.static != null && !(r.dice || []).length ? 'Difficulty' : (r.who || 'Opposition')) : (r.who || chk.charName || chk.targetName || 'Player');
   if (r.giveIn) return `<div class="round"><span class="rname">${esc(name)}</span><span class="small"><b>Gave in.</b></span></div>`;
-  return `<div class="round ${r.side}"><span class="rname">${esc(name)}</span><span class="rdice">${(r.dice || []).map(netDie).join('')}${r.static != null ? `<span class="tag ink">target ${r.static}</span>` : ''}</span>
-    <span class="rtot">${r.total}</span>${r.effect ? `<span class="reff" title="Effect die">${dieSvg(r.effect, 'effect')}</span>` : ''}${r.hitches ? `<span class="small muted">${plural(r.hitches, r.side === 'gm' ? 'opportunity' : 'hitch', r.side === 'gm' ? 'opportunities' : 'hitches')}</span>` : ''}${r.botch ? '<span class="tag">botch</span>' : ''}</div>`;
+  return `<div class="round ${r.side}"><span class="rname">${esc(name)}</span><span class="rdice">${(r.dice || []).map(netDie).join('')}${r.static != null ? `<span class="tag ink">target ${esc(r.static)}</span>` : ''}</span>
+    <span class="rtot">${esc(r.total)}</span>${r.effect ? `<span class="reff" title="Effect die">${dieSvg(r.effect, 'effect')}</span>` : ''}${r.hitches ? `<span class="small muted">${plural(r.hitches, r.side === 'gm' ? 'opportunity' : 'hitch', r.side === 'gm' ? 'opportunities' : 'hitches')}</span>` : ''}${r.botch ? '<span class="tag">botch</span>' : ''}</div>`;
 }
 function netCheckVerdict(chk) {
   const pn = esc(chk.charName || chk.targetName || 'The player');
@@ -4402,7 +4610,7 @@ function netCheckVerdict(chk) {
   const winR = chk.winner ? [...rounds].reverse().find(r => r.side === chk.winner && !r.giveIn) : null;
   const eff = winR && winR.effect ? dieAt(idx(winR.effect) + (chk.heroic || 0)) : 0;
   const effTxt = eff ? (eff > 12 ? 'an effect beyond d12 (taken out)' : `a ${dlabel(eff)} effect`) : '';
-  if (chk.type === 'other' && !chk.winner) return `<p class="verdict" style="margin:8px 0 0">${rounds.length > 1 ? 'Tied' : 'Rolled'}</p>`;
+  if (chk.type === 'other' && !chk.winner) { const p = rounds.find(r => r.side === 'player'), g = rounds.find(r => r.side === 'gm'); return `<p class="verdict" style="margin:8px 0 0">${p && g ? (p.total === g.total ? 'Tied at ' + p.total : `${pn} ${p.total} · Opposition ${g.total}`) : 'Rolled'}</p>`; }
   const pw = chk.winner === 'player';
   const head = pw ? (chk.heroic ? 'Heroic success' : `${pn} wins`) : (chk.type === 'test' ? `${pn} fails` : 'Opposition wins');
   let more = '';
@@ -4423,11 +4631,11 @@ function netCheckCard(tid, chk) {
     const rolledBefore = rounds.some(r => r.side === (gm ? 'gm' : 'player') && !r.giveIn);
     const need = chk.type !== 'other' && rounds.length ? ` (beat ${rounds[rounds.length - 1].total})` : '';
     act = `<div class="row" style="margin-top:10px;gap:8px">
-      ${f ? `<button class="btn" data-act="netLockIn" data-tid="${tid}" data-id="${chk.id}">Lock in: ${f.total}${f.effect ? ' · ' + dlabel(f.effect) : ''}</button>` : `<span class="small">${gm ? (chk.type === 'test' ? 'Roll the difficulty in the Opposition panel' : 'Roll the opposition') : `Build ${pn}'s pool and roll`}${need}, then lock it in here.</span>`}
-      ${chk.type === 'contest' && rolledBefore ? `<button class="btn quiet small" data-act="netGiveIn" data-tid="${tid}" data-id="${chk.id}">Give in${gm ? '' : ' (+1 PP)'}</button>` : ''}</div>`;
+      ${f ? `<button class="btn" data-act="netLockIn" data-tid="${tid}" data-id="${esc(chk.id)}">Lock in: ${f.total}${f.effect ? ' · ' + dlabel(f.effect) : ''}</button>` : `<span class="small">${gm ? (chk.type === 'test' ? 'Roll the difficulty in the Opposition panel' : 'Roll the opposition') : `Build ${pn}'s pool and roll`}${need}, then lock it in here.</span>`}
+      ${chk.type === 'contest' && rolledBefore ? `<button class="btn quiet small" data-act="netGiveIn" data-tid="${tid}" data-id="${esc(chk.id)}">Give in${gm ? '' : ' (+1 PP)'}</button>` : ''}</div>`;
   }
-  const gmActs = gm ? `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-end">${chk.status === 'open' ? `<button class="linkbtn small" data-act="netCheckCancel" data-tid="${tid}" data-id="${chk.id}">Cancel</button>` : `<button class="linkbtn small" data-act="netCheckDel" data-tid="${tid}" data-id="${chk.id}">Remove</button>`}</div>` : '';
-  return `<div class="card checkcard ${chk.status} ${mine ? 'myturn' : ''}">
+  const gmActs = gm ? `<div class="row" style="margin-top:8px;gap:6px;justify-content:flex-end">${chk.status === 'open' ? `<button class="linkbtn small" data-act="netCheckCancel" data-tid="${tid}" data-id="${esc(chk.id)}">Cancel</button>` : `<button class="linkbtn small" data-act="netCheckDel" data-tid="${tid}" data-id="${esc(chk.id)}">Remove</button>`}</div>` : '';
+  return `<div class="card checkcard ${esc(chk.status)} ${mine ? 'myturn' : ''}">
     <div class="row" style="gap:8px"><span class="tag">${CHECK_NAMES[chk.type]}</span><b class="grow">${esc(chk.label || (chk.type === 'test' ? 'A test' : chk.type === 'contest' ? 'A contest' : 'A roll'))}</b>${status}</div>
     <p class="small muted" style="margin:4px 0 8px">${pn}${chk.charName && chk.targetName ? ` (${esc(chk.targetName)})` : ''}${chk.type === 'other' && !chk.both ? '' : ' vs the GM'}</p>
     <div class="rounds">${rounds.map(r => netRoundHtml(chk, r)).join('') || '<p class="small muted" style="margin:0">No rolls yet.</p>'}</div>
@@ -4440,7 +4648,7 @@ function netRoomPanel(S) {
   const players = (NET.members[tid] || []).filter(m => m.role !== 'gm');
   const ask = gm ? `<div class="row askrow" style="gap:6px;margin-bottom:12px"><span class="lbl">Ask for a roll</span>${players.map(m => {
     const cs = charsOf(S).filter(c => c.owner === m.uid).map(c => c.name || 'Unnamed').join(', ');
-    return `<button class="chip click" data-act="netAsk" data-uid="${m.uid}"><b>${esc(m.name || 'Someone')}</b>${cs ? `<span class="small muted">${esc(cs)}</span>` : ''}</button>`;
+    return `<button class="chip click" data-act="netAsk" data-uid="${esc(m.uid)}"><b>${esc(m.name || 'Someone')}</b>${cs ? `<span class="small muted">${esc(cs)}</span>` : ''}</button>`;
   }).join('') || '<span class="small muted">Players who join show up here.</span>'}</div>` : '';
   return `<div class="panel roompanel"><div class="bar">${gm ? 'Rolls you asked for' : 'Rolls the GM asked for'}</div><div class="in">
     ${ask}

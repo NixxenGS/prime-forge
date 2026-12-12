@@ -6,7 +6,7 @@ let RO = false;        // read-only rendering flag
 
 function curS() { return DB.settings[DB.ui.settingId] || null; }
 function curC() { const c = DB.chars[DB.ui.charId]; return c && c.settingId === DB.ui.settingId ? c : null; }
-function curG() { const s = curS(); if (!s) return null; if (!DB.gm[s.id]) DB.gm[s.id] = newGM(s); return DB.gm[s.id]; }
+function curG() { const s = curS(); if (!s) return null; if (!isObj(DB.gm[s.id])) DB.gm[s.id] = newGM(s); return normalizeGM(DB.gm[s.id]); }
 function rootObj(r) { return r === 'S' ? curS() : r === 'C' ? curC() : r === 'G' ? curG() : r === 'U' ? DB.ui : r === 'P' ? POOL : r === 'N' ? DB.net : null; }
 
 function brandMark(size = 30) {
@@ -55,11 +55,11 @@ function renderBar() {
   if (APP_MODE === 'play') return renderPlayBar(S, tabs, dark);
   $('#bar').innerHTML = `<div class="appbar-in">
     <button class="brand" data-act="go" data-tab="vault" aria-label="Prime Forge vault">${brandMark()}<b>PRIME<span>·</span>FORGE</b></button>
-    ${settings.length ? `<label class="setswitch"><span class="sr" hidden>Setting</span><select data-act-change="pickSetting" aria-label="Current setting">
+    ${settings.length ? `<label class="setswitch"><span class="sr" hidden>Setting</span><select data-act-change="pickSetting" aria-label="Current setting" title="${esc(S ? (S.name || 'Untitled') : 'Choose a setting')}">
       ${S ? '' : '<option value="">Choose a setting…</option>'}
-      ${settings.map(s => `<option value="${s.id}" ${S && S.id === s.id ? 'selected' : ''}>${esc(s.name || 'Untitled')}${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? ' (online)' : s.lock ? ' (player pack)' : ''}</option>`).join('')}
+      ${settings.map(s => `<option value="${esc(s.id)}" ${S && S.id === s.id ? 'selected' : ''}>${esc(s.name || 'Untitled')}${s.table && DB.net.tables[s.table] && !DB.net.tables[s.table].gone ? ' (online)' : s.lock ? ' (player pack)' : ''}</option>`).join('')}
     </select></label>` : ''}
-    <nav class="tabs" aria-label="Sections">${tabs.map(t => `<button class="tab" data-act="go" data-tab="${t.id}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('')}</nav>
+    <nav class="tabs" aria-label="Sections">${tabs.map(t => `<button class="tab" data-act="go" data-tab="${esc(t.id)}" ${DB.ui.tab === t.id ? 'aria-current="page"' : ''}>${esc(t.label)}${t.n ? `<span class="n">${t.n}</span>` : ''}</button>`).join('')}</nav>
     <div class="bar-right">${typeof netBadge === 'function' ? netAskPill() + netBadge() : ''}
       <button class="icon-btn" data-act="toggleTheme" title="Switch to ${dark ? 'Handbook (light)' : 'Neon (dark)'} theme" aria-label="Switch theme">${dark ? '☀' : '☾'}</button>
     </div></div>`;
@@ -90,7 +90,7 @@ function parseVal(el) {
   const t = el.dataset.type;
   if (el.type === 'checkbox') return el.checked;
   const v = el.value;
-  if (t === 'num') { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  if (t === 'num') { const n = parseFloat(v); return isNaN(n) ? 0 : clamp(n, -9999, 9999); }
   if (t === 'lines') return v.split('\n').map(s => s.trim()).filter(Boolean);
   if (t === 'csv') return v.split(',').map(s => s.trim()).filter(Boolean);
   if (t === 'csvnum') return v.split(/[,\s]+/).map(s => parseInt(String(s).replace(/^d/i, ''), 10)).filter(n => DICE.includes(n));
@@ -103,6 +103,8 @@ function onBind(e) {
   if (e.type === 'input' && discrete) return;
   if (e.type === 'change' && !discrete) return;   // text already handled on input
   const [r, ...p] = el.dataset.bind.split('.');
+  if (r === 'S' && isLocked(curS())) return;
+  if (r === 'C' && typeof netReadOnly === 'function' && netReadOnly(curC())) return;
   const root = rootObj(r); if (!root) return;
   setPath(root, p.join('.'), parseVal(el));
   if (r === 'S' || r === 'C') touch(root); else save();
@@ -129,8 +131,9 @@ function onChangeAct(e) {
 A.closeModal = () => closeModal();
 A.go = el => { DB.ui.tab = el.dataset.tab; if (el.dataset.sec) DB.ui.dsec = el.dataset.sec; if (el.dataset.cview) DB.ui.cview = el.dataset.cview; window.scrollTo(0, 0); render(); };
 A.toggleTheme = () => { DB.ui.theme = effectiveDark() ? 'light' : 'dark'; save(); render(); };
-A.pickSetting = el => { if (APP_MODE === 'play') { DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = el.value ? 'chars' : 'home'; window.scrollTo(0, 0); return render(); }
-  DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; if (DB.ui.tab === 'vault') DB.ui.tab = curS() && isLocked(curS()) ? 'chars' : 'designer'; render(); };
+function clearPoolAll() { POOL = { own: [], opp: [], res: [], last: null, opRoll: null, scale: 0, oppScale: 0, staticDiff: null, charId: null }; }
+A.pickSetting = el => { clearPoolAll(); if (APP_MODE === 'play') { DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = el.value ? 'chars' : 'home'; window.scrollTo(0, 0); return render(); }
+  DB.ui.settingId = el.value || null; DB.ui.charId = null; DB.ui.cview = 'list'; if (DB.ui.tab === 'vault' || (curS() && isLocked(curS()) && ['designer', 'gm'].includes(DB.ui.tab))) DB.ui.tab = curS() && isLocked(curS()) ? 'chars' : 'designer'; render(); };
 
 /* data-act helpers that mutate a path generically */
 function rootAndPath(el) { const [r, ...p] = el.dataset.path.split('.'); return [rootObj(r), p.join('.'), r]; }
@@ -150,18 +153,23 @@ function refreshDiePick(el, root, p) {
   refreshLive();
 }
 A.pushItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p) || []; let item = el.dataset.item ? JSON.parse(el.dataset.item) : {}; if (item && typeof item === 'object' && !Array.isArray(item)) item = Object.assign({ id: uid('i_') }, item); arr.push(item); setPath(root, p, arr); if (r === 'S' || r === 'C') touch(root); render(); };
-A.delItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); const i = +el.dataset.i; const go = () => { arr.splice(i, 1); if (r === 'S' || r === 'C') touch(root); render(); }; if (el.dataset.confirm) confirmBox(el.dataset.confirm, go, 'Remove'); else go(); };
+A.delItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); if (!Array.isArray(arr)) return; const i = +el.dataset.i; const item = arr[i];
+  const go = () => { arr.splice(i, 1); if (r === 'S' || r === 'C') touch(root); render(); };
+  const filled = item && typeof item === 'object' && Object.values(item).some(v => typeof v === 'string' && v.trim().length > 1);
+  if (el.dataset.confirm) confirmBox(el.dataset.confirm, go, 'Remove');
+  else if (filled) confirmBox(`Remove ${item.name ? '“' + item.name + '”' : 'this item'}? This can't be undone.`, go, 'Remove');
+  else go(); };
 A.moveItem = el => { const [root, p, r] = rootAndPath(el); const arr = getPath(root, p); moveItem(arr, +el.dataset.i, +el.dataset.dir); if (r === 'S' || r === 'C') touch(root); render(); };
 A.toggleVal = el => { const [root, p, r] = rootAndPath(el); setPath(root, p, !getPath(root, p)); if (r === 'S' || r === 'C') touch(root); render(); };
-A.bump = el => { const [root, p, r] = rootAndPath(el); const v = (+getPath(root, p) || 0) + (+el.dataset.n); const min = el.dataset.min != null ? +el.dataset.min : -Infinity; setPath(root, p, Math.max(min, v)); if (r === 'S' || r === 'C') touch(root); render(); };
+A.bump = el => { const [root, p, r] = rootAndPath(el); const v = (+getPath(root, p) || 0) + (+el.dataset.n); const min = el.dataset.min != null ? +el.dataset.min : -99; const max = el.dataset.max != null ? +el.dataset.max : 999; setPath(root, p, clamp(v, min, max)); if (r === 'S' || r === 'C') touch(root); render(); };
 
 /* ---------- small components ---------- */
 function dis() { return RO ? ' disabled' : ''; }
 function bindAttr(path, extra = '') { return `data-bind="${esc(path)}"${extra ? ' ' + extra : ''}${dis()}`; }
 function inp(path, val, { ph = '', cls = '', type = 'text', re = false, extra = '' } = {}) {
-  return `<input type="${type}" class="${cls}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph)}" ${bindAttr(path)} ${type === 'number' ? 'data-type="num"' : ''} ${re ? 'data-re' : ''} ${extra}>`;
+  return `<input type="${type}" class="${cls}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph)}" ${ph ? `aria-label="${esc(ph)}"` : ''} ${type === 'number' ? 'min="0" step="1"' : ''} ${bindAttr(path)} ${type === 'number' ? 'data-type="num"' : ''} ${re ? 'data-re' : ''} ${extra}>`;
 }
-function area(path, val, { ph = '', rows = 2, re = false, cls = '' } = {}) { return `<textarea rows="${rows}" class="${cls}" placeholder="${esc(ph)}" ${bindAttr(path)} ${re ? 'data-re' : ''}>${esc(val || '')}</textarea>`; }
+function area(path, val, { ph = '', rows = 2, re = false, cls = '' } = {}) { return `<textarea rows="${rows}" class="${cls}" placeholder="${esc(ph)}" ${ph ? `aria-label="${esc(ph)}"` : ''} ${bindAttr(path)} ${re ? 'data-re' : ''}>${esc(val || '')}</textarea>`; }
 function sel(path, val, options, { re = true, num = false, extra = '' } = {}) {
   return `<select ${bindAttr(path)} ${re ? 'data-re' : ''} ${num ? 'data-type="num"' : ''} ${extra}>${options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
 }
