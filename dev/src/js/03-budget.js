@@ -8,7 +8,7 @@ function pathwaysTotals(S) {
 function highlightCounts(S, c) {
   const m = {}; const ds = distSet(S);
   if (!S.dist.highlightSet || !ds) return m;
-  (c.entries[ds.id] || []).forEach(d => (d.hl || []).forEach(tid => { if (tid) m[tid] = (m[tid] || 0) + 1; }));
+  (c.entries[ds.id] || []).forEach(d => { if (!(d.name || '').trim()) return; [...new Set(d.hl || [])].forEach(tid => { if (tid) m[tid] = (m[tid] || 0) + 1; }); });
   return m;
 }
 function rowState(have, need, how = 'exact') {
@@ -22,7 +22,7 @@ function budget(S, c) {
   const groups = [];
   const P = pathwaysActive(S, c) ? pathwaysTotals(S) : null;
   const hl = highlightCounts(S, c);
-  const poolTotal = P ? P.pool : (+S.creation.pool || 0);
+  const poolTotal = P ? P.pool : (c.method === 'archetype' ? Math.max(0, (+S.creation.pool || 0) - 2) : (+S.creation.pool || 0)); // archetype: free signature asset + 3 specialties, not scratch 5
   const sfxAllowed = P ? P.sfx : (+S.creation.sfxUnlocks || 0);
   let poolUsed = 0; const poolParts = [];
   let sfxUsed = 0;
@@ -119,8 +119,11 @@ function budget(S, c) {
         if ((ps.limits || []).length < (+cr.limitsPerSet || 0)) g.warns.push(`${ps.name || 'Power set'}: needs ${cr.limitsPerSet} limit${cr.limitsPerSet > 1 ? 's' : ''}.`);
         (ps.powers || []).forEach(p => { value += Math.max(0, idx(p.die) - 1 - (hl[p.id] || 0)); if (+p.die > cap) g.warns.push(`${p.name || 'A power'} is above the starting cap of d${cap}.`); if (+p.die && +p.die < 6) g.warns.push(`${p.name || 'A power'}: powers can't go below d6.`); });
       });
-      const baseline = list.length ? (Math.max(list.length, +cr.sets || 0) + 1) * 2 : 0;   // dropping a set keeps its free powers (p.72: +1 starting power)
+      const baseline = list.length ? ((+cr.sets || 0) + 1) * 2 : 0;   // dropping a set keeps its free powers (p.72: +1 starting power)
       g.rows.push(mkRow('Power steps (d8 = 2)', value, baseline, 'atmost', 'Free: d8 powers equal to sets + 1. Extra steps use creation points.'));
+      const psSfx = sum(list.map(ps => (ps.sfx || []).length));
+      const psFree = list.length * (+cr.sfxPerSet || 0) + (list.length && list.length < (+cr.sets || 0) ? 1 : 0);
+      sfxUsed += Math.max(0, psSfx - psFree);
       payPool('Extra power steps', Math.max(0, value - baseline));
     } else if (set.kind === 'abilities') {
       const list = (c.entries[set.id] || []).filter(e => (e.name || '').trim());
@@ -143,9 +146,9 @@ function budget(S, c) {
     (c.specs || []).forEach(sp => {
       if (!(sp.name || '').trim()) return;
       const k = sp.setId + ':' + sp.traitId;
-      let base = 1;
-      if (S.spec.multiLevel) base += Math.max(0, idx(sp.die) - idx(6)) + Math.max(0, (+sp.count || 1) - 1);
       const set = byId(S.sets, sp.setId); const tr = set && byId(set.traits, sp.traitId);
+      let base = 1;
+      if (S.spec.multiLevel || (set && set.split)) base += Math.max(0, idx(sp.die) - idx(6)); if (S.spec.multiLevel) base += Math.max(0, (+sp.count || 1) - 1);
       if (set && tr && !set.split && +((c.ratings[set.id] || {})[tr.id] || 0) < 6) specGroup.warns.push(`${sp.name}: its ${tr.name} must be d6 or higher.`); if (set && set.split && (+sp.die || 6) < 8) specGroup.warns.push(`${sp.name}: with the split, specialties are the d8+ ratings; this one is only ${dlabel(+sp.die || 6)}.`);
       if (sp.granted) return;
       if (freeLeft[k]) { freeLeft[k] = 0; base -= 1; }

@@ -18,7 +18,7 @@ function emblem(S, size = 46) {
   const ini = (S.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const ang = (h % 360) * Math.PI / 180;
   const x = 23 + 20 * Math.cos(ang), y = 23 + 20 * Math.sin(ang);
-  return `<svg class="emblem" viewBox="0 0 46 46" width="${size}" height="${size}" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="none" stroke="var(--crimson)" stroke-width="1.4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--crimson)"/><g transform="translate(9 9) scale(.875)"><g class="ds-on">${DIE_SHAPE[d]}</g></g><text x="23" y="${d === 4 ? 30 : 27.5}" text-anchor="middle" font-size="${ini.length > 1 ? 10.5 : 13}" font-family="Josefin Sans, sans-serif" font-weight="700" fill="var(--on-crimson)">${esc(ini)}</text></svg>`;
+  return `<svg class="emblem" viewBox="0 0 46 46" width="${size}" height="${size}" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="none" stroke="var(--crimson)" stroke-width="1.4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--crimson)"/><image href="${DIE_ICON[d]}" x="8" y="8" width="30" height="30"/><text x="23" y="${d === 4 ? 30 : 27.5}" text-anchor="middle" font-size="${ini.length > 1 ? 10.5 : 13}" font-family="Josefin Sans, sans-serif" font-weight="700" fill="#fff" stroke="var(--crimson)" stroke-width="3" paint-order="stroke">${esc(ini)}</text></svg>`;
 }
 
 function applyTheme() {
@@ -70,6 +70,7 @@ let VIEW_RO = false;   // viewing another player's character at an online table
 const RO_OK = new Set(['go', 'cview', 'charGo', 'openChar', 'print', 'closeModal', 'charMenu', 'expChar', 'dupChar', 'previewBlank', 'toggleTheme', 'openSetting']);
 function render() {
   applyTheme();
+  const navScroll = $$('.tabs, .sidenav').map(el => el.scrollLeft);
   renderBar();
   const fe = document.activeElement;
   let fkey = null, fsel = null;
@@ -78,6 +79,7 @@ function render() {
   RO = VIEW_RO = DB.ui.tab === 'chars' && (DB.ui.cview === 'build' || DB.ui.cview === 'file') && typeof netReadOnly === 'function' && netReadOnly(curC());
   $('#view').innerHTML = `<div class="wrap">${v()}</div>`;
   RO = false;
+  $$('.tabs, .sidenav').forEach((el, i) => { el.scrollLeft = navScroll[i] || 0; const act = el.querySelector('[aria-current="page"], .on, .active'); if (act && (act.offsetLeft < el.scrollLeft || act.offsetLeft + act.offsetWidth > el.scrollLeft + el.clientWidth)) act.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   if (fkey) { const el = $(fkey); if (el) { el.focus({ preventScroll: true }); try { if (fsel && fsel[0] != null) el.setSelectionRange(fsel[0], fsel[1]); } catch (e) { } } }
   renderTray();
   FRESH_ROLL = false;

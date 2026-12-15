@@ -12,12 +12,12 @@ function autoAssign(results, opts) {
   const totalOrder = arr => arr.slice().sort((a, b) => b.val - a.val || a.die - b.die);
   const bestTotal = arr => totalOrder(arr).slice(0, keep);
   const score = (tot, eff) => {
-    if (opts.target != null) { const win = tot > opts.target; return win ? [1, eff, tot] : [0, tot, eff]; }
+    if (opts.target != null) { const win = tot > opts.target; const stepped = dieAt(idx(eff || 4) + Math.floor(Math.max(0, tot - opts.target) / 5)); return win ? (opts.prefer === 'effect' ? [1, stepped, tot] : [1, tot, stepped]) : [0, tot, eff]; }
     return opts.prefer === 'effect' ? [eff, tot] : [tot, eff];
   };
   const better = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return false; };
   let best = null;
-  const cands = effN ? elig.concat([null]) : [null];
+  const cands = effN && elig.length > keep ? elig.concat([null]) : [null]; // never sacrifice a total die for effect; effect defaults to d4
   cands.forEach(e => {
     const rest = elig.filter(r => r !== e);
     const tot = bestTotal(rest);

@@ -68,6 +68,6 @@ python test/t1.py      # ... t8.py; each should end with "no errors"
 - Rules text is short paraphrase with handbook page refs, never quotes.
 
 ## Conventions
-- Light "Handbook" theme (white page, magenta, navy ink, mint sidebars) and dark "Handbook Dark" theme (navy cover-dark, pink, mint), both matching the Cortex Prime handbook, defined as CSS tokens. Dice are SVG via `dieSvg`.
+- Light "Handbook" theme (white page, magenta, navy ink, mint sidebars) and dark "Handbook Dark" theme (navy cover-dark, pink, mint), both matching the Cortex Prime handbook, defined as CSS tokens. Dice are Nix's crimson faceted PNG icons (base64 in `src/js/00-dice-icons.js`, rendered by `dieSvg` with state filters and a rolled-value badge).
 - Wrap every localStorage access in try/catch. The key is `primeforge.v1`.
 - Breakpoints are 1080, 860 and 600px (960px for the online grid). There must be no horizontal scroll at 390px.

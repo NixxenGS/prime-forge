@@ -323,7 +323,7 @@ function netOnChars(tid, qs) {
     cleanDeep(c, 0); cleanPortrait(c);
     // Same character id in another campaign (or offline): keep both, alias this copy locally.
     if (mine) { c.id = mine.id; if (mine.docId) c.docId = id; }
-    else if (DB.chars[id]) { c.id = id + '~' + tid.slice(0, 6); c.docId = id; }
+    else if (DB.chars[id]) { c.id = id + '-' + tid.slice(0, 6); c.docId = id; }
     else c.id = id;
     c.table = tid; c.owner = asStr(d.owner); c.ownerName = asStr(d.ownerName).slice(0, 60); c.hidden = !!d.hidden;
     const S = DB.settings[T.settingId] || DB.settings[c.settingId];

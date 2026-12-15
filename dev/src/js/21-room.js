@@ -87,7 +87,7 @@ function netFreshRoll(chk, tid) {
   // more than 30s before this device observed the turn. Fixes the GM creator race (rolling
   // opposition before the snapshot echo) without letting pre-ask rolls lock in.
   const turnStart = ((chk.rounds || []).length ? chk.at : chk.created) || chk.at || chk.created || 0;
-  const since = seenAt ? Math.max(turnStart, seenAt - 30000) : (turnStart || Infinity);
+  const since = seenAt ? Math.max(turnStart, seenAt) : (turnStart || Infinity); // roll must postdate seeing the ask
   if (!isFinite(since)) return null;
   const S = curS();
   const T = DB.net.tables[tid];
