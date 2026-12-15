@@ -36,7 +36,7 @@ python test/t1.py      # ... t8.py; each should end with "no errors"
 - Firestore docs:
   - `tables/{tid}` is metadata only (`gm`, `gmName`, `name`, `open`, `closed`, `created`, `at`, `v:2`) and is readable by members only. Knowing a tid grants nothing.
   - The setting JSON lives at `tables/{tid}/private/setting` (`json`, `updated`, `by`, `at`): members read, GM writes. Legacy tables with `settingJson` on the table doc are migrated by the GM client on load (copy to `private/setting`, delete the legacy fields). Cached old player builds keep their local setting copy after migration but stop receiving setting updates until refreshed; chars/rolls/checks keep syncing.
-  - Its other subcollections are `members/{uid}`, `chars/{cid}` (`owner`, `hidden`, `json`), `rolls/{id}` and `checks/{id}`.
+  - Its other subcollections are `members/{uid}`, `chars/{cid}` (`owner`, `hidden`, `json`), `rolls/{id}`, `checks/{id}` and `banned/{uid}` (`name`, `by`, `at`; GM-only — a banned uid can't recreate its member doc, so a kick sticks while joining is open; deleting the doc unbans).
   - `users/{uid}` holds `{ name, tables }`, which is how an account finds its campaigns on any device.
 - Tables can't be listed. Players reach a table through its room code: join creates the member doc first (rules check `open`), then reads the members-only docs. Removed members lose read access to the table, setting, chars, rolls and checks.
 - Character/setting IDs are scoped per campaign in sync bookkeeping (`c:{tid}:{cid}`); if the same character id exists in two campaigns, the second copy is aliased locally (`c.docId` keeps the Firestore doc id) instead of overwriting the first.
@@ -49,7 +49,7 @@ python test/t1.py      # ... t8.py; each should end with "no errors"
   - `turn` (gm or player), `status` (open, done or cancelled)
   - `rounds` as a map `r0, r1, …` with `n` = count (each round: side, total, effect, dice, giveIn), `winner`, `margin`, `heroic`. `netRoundsArr` turns it into an array on read.
 - Only the GM creates checks or rolls opposition. The player app hides `oppPanel` and `outcomePanel`.
-- Rules let the target player add exactly one round on their turn (`rounds.r<n>`, side `player`, and `n` + 1) using map `diff()`, so earlier rounds can't change.
+- Rules let the target player add exactly one round on their turn (`rounds.r<n>`, side `player`, and `n` + 1) using map `diff()`, so earlier rounds can't change. A player write may only touch `rounds`, `n`, `turn` (which must pass to `gm`) and `at` — never `status`/`winner`/`margin`/`heroic`. Both apps derive the verdict from the rounds (and each round's total from its dice) in `netOnChecks`; the GM app writes the derived verdict back to finalize it.
 - The player app uses its own Firebase app name (`prime-forge-play`). Both apps share an origin, so without it, signing in on one tab switched the account in the other.
 - A roll can be locked in only if it was made after this device saw the turn arrive. `NET.turnSeen` is local time, so clock skew between devices doesn't matter.
 - `netResolve` applies the Cortex rules:

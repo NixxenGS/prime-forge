@@ -4,6 +4,7 @@
      tables/{tid}/private/setting { json, updated, by, at }   the setting itself; members-only read, GM writes
      (legacy tables kept settingJson on the table doc; the GM client migrates it into private/setting on load)
      tables/{tid}/members/{uid}   { name, role, joined }
+     tables/{tid}/banned/{uid}    { name, by, at }   GM-only; blocks that uid rejoining after a kick
      tables/{tid}/chars/{cid}     { owner, ownerName, name, hidden, json, updated, by, at }
      tables/{tid}/rolls/{rid}     { by, who, name, text, at }
      codes/{CODE}                 { table, gm, name, at }      room code -> campaign; get only, never listed
@@ -13,7 +14,7 @@
 const FB_VER = '10.12.2';
 const NET_SITE = 'https://nixxengs.github.io/prime-forge/';
 const NET_ROOT = APP_MODE === 'play' ? '../' : '';
-const NET = { status: 'off', err: '', user: null, app: null, auth: null, db: null, subs: {}, members: {}, rolls: {}, rollInit: {}, meta: {}, seen: {}, sent: {}, loading: null, joining: null, pendingCode: '', pendingRender: false, errShown: {}, authMode: 'in', pw: '', busy: false };
+const NET = { status: 'off', err: '', user: null, app: null, auth: null, db: null, subs: {}, members: {}, banned: {}, rolls: {}, rollInit: {}, meta: {}, seen: {}, sent: {}, loading: null, joining: null, pendingCode: '', pendingRender: false, errShown: {}, authMode: 'in', pw: '', busy: false };
 
 function netState() {
   if (!DB.net || typeof DB.net !== 'object') DB.net = {};
@@ -133,7 +134,7 @@ function netWipeLocal() {   // the player app keeps nothing that isn't the signe
   Object.keys(NET.subs).forEach(netUnwatch);
   DB.settings = {}; DB.chars = {}; DB.gm = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = ''; DB.net.name = ''; DB.net.email = ''; DB.net.codeDraft = ''; NET.pw = '';
   DB.ui.settingId = null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = 'home';
-  NET.seen = {}; NET.sent = {}; NET.turnSeen = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
+  NET.seen = {}; NET.sent = {}; NET.turnSeen = {}; NET.members = {}; NET.banned = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }   // right away, not on the usual delay
   save();
 }
@@ -224,11 +225,13 @@ function netWatch(tid) {
   const cq = T.role === 'gm' ? ref.collection('chars') : ref.collection('chars').where('hidden', '==', false);
   u.push(cq.onSnapshot(qs => netOnChars(tid, qs), fail));
   u.push(ref.collection('members').onSnapshot(qs => { const gmUid = (NET.meta[tid] || {}).gm; NET.members[tid] = qs.docs.map(d => { const m = Object.assign({ uid: d.id }, d.data()); m.name = asStr(m.name).slice(0, 40); m.role = gmUid ? (m.uid === gmUid ? 'gm' : 'player') : (m.role === 'gm' ? 'gm' : 'player'); m.joined = asNum(m.joined, 0, 4102444800000, 0); return m; }).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
+  // The ban list is GM-only in the rules; a read failure (older published rules) just leaves it empty.
+  if (T.role === 'gm') u.push(ref.collection('banned').onSnapshot(qs => { NET.banned[tid] = qs.docs.map(d => { const b = Object.assign({ uid: d.id }, d.data()); b.name = asStr(b.name).slice(0, 40); return b; }); netRefresh(); }, () => { NET.banned[tid] = NET.banned[tid] || []; }));
   u.push(ref.collection('rolls').orderBy('at', 'desc').limit(30).onSnapshot(qs => netOnRolls(tid, qs), fail));
   u.push(ref.collection('checks').orderBy('created', 'desc').limit(20).onSnapshot(qs => netOnChecks(tid, qs), fail));
   NET.subs[tid] = u;
 }
-function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; if (NET.turnSeen) Object.keys(NET.turnSeen).forEach(k => { if (k.startsWith(tid + ':')) delete NET.turnSeen[k]; }); delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; }
+function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; if (NET.turnSeen) Object.keys(NET.turnSeen).forEach(k => { if (k.startsWith(tid + ':')) delete NET.turnSeen[k]; }); delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; if (NET.banned) delete NET.banned[tid]; }
 function netTableErr(tid, err) {
   const T = DB.net.tables[tid]; if (!T) return;
   if (err && err.code === 'permission-denied') return netTableGone(tid, T.role === 'gm' ? 'denied' : 'removed');
@@ -484,7 +487,7 @@ async function netJoin(tid, name) {
   try { await ref.collection('members').doc(me).set({ name, role, joined: Date.now() }); }
   catch (e1) {
     try { await ref.collection('members').doc(me).set({ name, role: 'gm', joined: Date.now() }); role = 'gm'; }
-    catch (e) { return toast('Couldn\'t join. The GM may have closed joining, or the campaign is gone. Ask them for a fresh code.', 'bad'); }
+    catch (e) { return toast('Couldn\'t join. The GM may have closed joining or removed you, or the campaign is gone. Ask them for a fresh code.', 'bad'); }
   }
   let snap; try { snap = await ref.get(); } catch (e) { snap = null; }
   if (!snap || !snap.exists || snap.data().closed) {
@@ -520,7 +523,7 @@ function netForget(tid, localOnly) {
     Object.values(DB.chars).forEach(c => { if (c.table === tid) { delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; delete c.docId; } });
   }
   delete NET.seen['s:' + tid]; delete NET.sent['s:' + tid];
-  delete DB.net.tables[tid]; delete NET.members[tid]; delete NET.rolls[tid]; delete NET.meta[tid];
+  delete DB.net.tables[tid]; delete NET.members[tid]; delete NET.banned[tid]; delete NET.rolls[tid]; delete NET.meta[tid];
   if (!localOnly) netUserDocDrop(tid);
   save(); render();
 }
@@ -536,7 +539,7 @@ async function netClose(tid) {
   try {
     await ref.update({ closed: true, open: false, at: netServerTs() });
     if (code) await NET.db.collection('codes').doc(code).delete();
-    for (const sub of ['chars', 'rolls', 'checks', 'members', 'private']) {
+    for (const sub of ['chars', 'rolls', 'checks', 'members', 'banned', 'private']) {
       const qs = await ref.collection(sub).get();
       await Promise.all(qs.docs.map(d => d.ref.delete()));
     }
@@ -660,6 +663,7 @@ function netTableCard(tid, T) {
     <label class="check" style="margin-top:8px"><input type="checkbox" class="bubble" data-act-change="netOpen" data-tid="${tid}" ${meta.open === false ? '' : 'checked'}><span>Let new players join with the code</span></label>
     ${members.length ? `<ul class="netmembers">${members.map(m => `<li><b>${esc(m.name || 'Someone')}</b>${m.role === 'gm' ? ' <span class="tag">GM</span>' : ''}${m.uid === netUid() ? ' <span class="small muted">(you)</span>' : ''}
       ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${esc(m.uid)}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${(NET.banned[tid] || []).length ? `<div class="lbl" style="margin-top:10px">Banned from rejoining</div><ul class="netmembers">${(NET.banned[tid] || []).map(b => `<li><b>${esc(b.name || 'Someone')}</b><span class="grow"></span><button class="linkbtn small" data-act="netUnban" data-tid="${tid}" data-uid="${esc(b.uid)}" data-name="${esc(b.name || '')}">Unban</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="designer">Design</button>` : ''}
       <span class="grow"></span><button class="btn quiet small" data-act="netCloseAsk" data-tid="${tid}">Close campaign</button></div></div>`;
 }
@@ -692,9 +696,16 @@ A.netCodeNew = el => netNewCode(el.dataset.tid);
 A.netOpen = el => { const tid = el.dataset.tid, T = DB.net.tables[tid];
   tableRef(tid).update({ open: el.checked, at: netServerTs() }).then(() => toast(el.checked ? 'New players can join' : 'Joining closed. Players already in stay.')).catch(e => toast(e.message, 'bad'));
   if (T && T.code) NET.db.collection('codes').doc(T.code).update({ open: el.checked, gmName: DB.net.name || '', name: T.name || 'Campaign', at: Date.now() }).catch(() => { }); };
-A.netKick = el => confirmBox(`Remove ${el.dataset.name || 'this player'} from the campaign? Their characters stay; you can hand them to someone else.`, () => {
-  tableRef(el.dataset.tid).collection('members').doc(el.dataset.uid).delete().then(() => toast('Removed')).catch(e => toast(e.message, 'bad'));
-}, 'Remove');
+A.netKick = el => confirmBox(`Remove ${el.dataset.name || 'this player'} from the campaign and ban them from rejoining with the room code? Their characters stay; you can hand them to someone else. You can unban them here later.`, async () => {
+  const ref = tableRef(el.dataset.tid);
+  let banned = true;
+  try { await ref.collection('banned').doc(el.dataset.uid).set({ name: el.dataset.name || '', by: netUid(), at: Date.now() }); } catch (e) { banned = false; }
+  try { await ref.collection('members').doc(el.dataset.uid).delete(); toast(banned ? 'Removed — they can\'t rejoin unless you unban them' : 'Removed, but the ban didn\'t save: publish the latest security rules to keep them out'); }
+  catch (e) { toast(e.message, 'bad'); }
+}, 'Remove & ban');
+A.netUnban = el => confirmBox(`Unban ${el.dataset.name || 'this player'}? They'll be able to join again with the room code.`, () => {
+  tableRef(el.dataset.tid).collection('banned').doc(el.dataset.uid).delete().then(() => toast('Unbanned')).catch(e => toast(e.message, 'bad'));
+}, 'Unban');
 A.netCloseAsk = el => confirmBox('Close this campaign for everyone? Players lose access, and the room code stops working. You keep the setting and all characters in your vault.', () => netClose(el.dataset.tid), 'Close campaign');
 A.netLeaveAsk = el => confirmBox('Leave this campaign? Your characters stay with the GM, but you won\'t see the campaign anymore.', () => netLeave(el.dataset.tid), 'Leave');
 A.netForget = el => netForget(el.dataset.tid);

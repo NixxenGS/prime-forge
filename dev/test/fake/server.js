@@ -29,6 +29,7 @@ function allowRead(uid, path, data) {
   if (s[0] !== 'tables') return false;
   if (s.length === 2) return !data || isMember(uid, path);   // meta is members-only; nonexistent reads as null (closed detection)
   const sub = s[2];
+  if (sub === 'banned') return isGM(uid, path);
   if (sub === 'members' || sub === 'rolls' || sub === 'checks' || sub === 'private') return isMember(uid, path);
   if (sub === 'chars') return isGM(uid, path) || (isMember(uid, path) && (!data || data.hidden === false));
   return false;
@@ -70,8 +71,13 @@ function allowWrite(uid, path, before, after) {
     const t = tableOf(path);
     const shape = keysOnly(after, ['name', 'role', 'joined']) && strMax(after.name || '', 40) && (after.name || '').length > 0
       && after.role === (t && id === t.gm ? 'gm' : 'player') && typeof (after.joined || 0) === 'number';
-    if (!before) return id === uid && !!t && (t.open !== false || gm) && shape;
+    if (!before) return id === uid && !!t && (t.open !== false || gm) && shape && !docs.has(`tables/${s[1]}/banned/${id}`);
     return id === uid && shape;
+  }
+  if (sub === 'banned') {
+    if (!after) return gm || !before;
+    return gm && keysOnly(after, ['name', 'by', 'at'])
+      && strMax(after.name || '', 40) && (after.by == null || after.by === uid) && atOk(after.at || 0);
   }
   if (sub === 'chars') {
     if (!after) return !before || gm || (mem && before.owner === uid);
@@ -91,7 +97,7 @@ function allowWrite(uid, path, before, after) {
     if (gm) return true;
     if (!mem || before.target !== uid || before.status !== 'open' || before.turn !== 'player') return false;
     const keys = new Set(Object.keys(before).concat(Object.keys(after)).filter(k => JSON.stringify(before[k]) !== JSON.stringify(after[k])));
-    if ([...keys].some(k => !['rounds', 'n', 'turn', 'status', 'winner', 'margin', 'heroic', 'at'].includes(k))) return false;
+    if ([...keys].some(k => !['rounds', 'n', 'turn', 'at'].includes(k))) return false;
     if (after.n !== before.n + 1) return false;
     const br = before.rounds || {}, ar = after.rounds || {}, k = 'r' + before.n;
     const rk = new Set(Object.keys(br).concat(Object.keys(ar)).filter(x => JSON.stringify(br[x]) !== JSON.stringify(ar[x])));
@@ -99,13 +105,9 @@ function allowWrite(uid, path, before, after) {
     const roundOk = r && keysOnly(r, ['side', 'who', 'total', 'effect', 'dice', 'hitches', 'botch', 'giveIn', 'static', 'at'])
       && r.side === 'player' && strMax(r.who || '', 80) && Number.isInteger(r.total) && r.total >= 0 && r.total <= 99
       && [0, 4, 6, 8, 10, 12].includes(r.effect || 0) && Number.isInteger(r.hitches || 0) && (r.hitches || 0) >= 0 && (r.hitches || 0) <= 20
-      && Array.isArray(r.dice || []) && (r.dice || []).length <= 24;
-    return [...rk].every(x => x === k) && roundOk
-      && ['open', 'done'].includes(after.status)
-      && (after.turn == null || ['gm', 'player'].includes(after.turn))
-      && (after.winner == null || ['gm', 'player'].includes(after.winner))
-      && Number.isInteger(after.margin || 0) && (after.margin || 0) >= 0 && (after.margin || 0) <= 99
-      && Number.isInteger(after.heroic || 0) && (after.heroic || 0) >= 0 && (after.heroic || 0) <= 9;
+      && Array.isArray(r.dice || []) && (r.dice || []).length <= 24
+      && (r.giveIn === true || (r.dice || []).length >= 1);
+    return [...rk].every(x => x === k) && roundOk && after.turn === 'gm';
   }
   if (sub === 'rolls') {
     if (!after) return gm || !before;

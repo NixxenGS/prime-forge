@@ -5,7 +5,9 @@
      rounds: { r0: {...}, r1: {...} }, n (number of rounds)   round = { side, who, total, effect, dice: [{ d, v, r }], hitches, botch, static, giveIn, at }
      (stored as a map so the rules can check that a player adds exactly one round, rN, and touches nothing else)
      winner: 'gm' | 'player' | null, margin, heroic, created, at }
-   Only the GM creates checks and rolls opposition. The asked player may only append their own round on their turn. */
+   Only the GM creates checks and rolls opposition. The asked player may only append their own round on their turn,
+   and their write can't touch status/winner/margin/heroic: both apps derive the verdict (and each round's total,
+   from its dice) from the rounds, and the GM app writes the final verdict when it sees one. */
 const CHECK_NAMES = { test: 'Test', contest: 'Contest', other: 'Roll' };
 
 function netChecks(tid) { return NET.checks && NET.checks[tid] || []; }
@@ -19,16 +21,28 @@ function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
   const first = !NET.checks[tid];
+  const finalize = [];   // verdicts the GM app still has to write back (a player's write can't close a check)
   const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x).slice(0, 40).map(netCleanRound);
     if (!CHECK_NAMES[x.type]) x.type = 'other';
     if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
     if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
     x.charId = safeId(x.charId) ? x.charId : ''; x.created = Math.min(asNum(x.created, 0, 4102444800000, 0), Date.now()); x.at = Math.min(asNum(x.at, 0, 4102444800000, 0), Date.now());
     x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
-    if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
+    // The verdict comes from the rounds, never from the stored fields: a stored 'done' the rounds
+    // don't support reopens, and a finished contest shows as done even before the GM finalizes it.
+    if (x.status !== 'cancelled' && x.rounds.length) {
+      const raw = { status: x.status, winner: x.winner, margin: x.margin, heroic: x.heroic };
+      const res = netResolve(x, x.rounds);
+      if (res.status === 'done') {
+        x.status = 'done'; x.turn = null; x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic;
+        const T = DB.net.tables[tid];
+        if (T && T.role === 'gm' && (raw.status !== 'done' || raw.winner !== res.winner || +raw.margin !== res.margin || +raw.heroic !== res.heroic)) finalize.push([x.id, res]);
+      } else if (x.status === 'done') { x.status = 'open'; x.turn = res.turn; x.winner = null; x.margin = 0; x.heroic = 0; }
+    }
     x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
     return x; });
   NET.checks[tid] = list;
+  finalize.forEach(([id, res]) => { tableRef(tid).collection('checks').doc(id).update({ status: 'done', turn: null, winner: res.winner, margin: res.margin, heroic: res.heroic, at: Date.now() }).catch(() => { }); });
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
     const k = netTurnKey(chk, tid);
@@ -45,10 +59,18 @@ function netOnChecks(tid, qs) {
 }
 function netCleanRound(r) {
   if (!isObj(r)) return { side: 'player', who: '', total: 0, effect: 0, dice: [], hitches: 0, botch: false };
-  return { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
+  const out = { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
     effect: DICE.includes(+r.effect) ? +r.effect : 0, hitches: asNum(r.hitches, 0, 20, 0), botch: !!r.botch, giveIn: !!r.giveIn,
     static: r.static == null ? undefined : asNum(r.static, 0, 99, 0),
     dice: (Array.isArray(r.dice) ? r.dice : []).slice(0, 24).filter(isObj).map(d => ({ d: DICE.includes(+d.d) ? +d.d : 6, v: asNum(d.v, 1, 12, 1), r: ['total', 'effect', 'res', ''].includes(d.r) ? d.r : '' })) };
+  // A round's total is whatever its dice say (kept dice + hero dice, plus the best reserve die and
+  // any static number), so a stored total that disagrees with the dice on show is ignored.
+  if (out.dice.length && !out.giveIn) {
+    let t = 0, res = 0;
+    out.dice.forEach(d => { if (d.r === 'total') t += d.v; else if (d.r === 'res' && d.v > 1) res = Math.max(res, d.v); });
+    out.total = asNum(t + res + (out.static != null ? out.static : 0), 0, 99, 0);
+  }
+  return out;
 }
 function netRoundsArr(x) {
   if (Array.isArray(x.rounds)) return x.rounds;
@@ -137,10 +159,19 @@ async function netAppend(tid, chk, round) {
   const me = NET.auth && NET.auth.currentUser && NET.auth.currentUser.uid;
   if (round.side === 'player' && me !== chk.target) { toast('This browser is signed in to a different account than the one the GM asked. Sign in as yourself and try again.', 'bad'); return false; }
   if (chk.old && round.side === 'player') { toast('That request came from an older version of the app. Ask the GM to send it again.', 'bad'); return false; }
-  const upd = { n: n + 1, at: Date.now(), turn: res.turn, status: res.status };
-  if (chk.old) { const m = {}; rounds.forEach((r, i) => { m['r' + i] = r; }); upd.rounds = m; }   // GM converting an old request
-  else upd['rounds.r' + n] = round;
-  if (res.status === 'done') { upd.winner = res.winner; upd.margin = res.margin; upd.heroic = res.heroic; }
+  const gmWrite = (DB.net.tables[tid] || {}).role === 'gm';
+  let upd;
+  if (!gmWrite && round.side === 'player') {
+    // A player's write only appends the round and hands the turn to the GM. The verdict is derived
+    // from the rounds by both apps, and the GM app writes the final status/winner/margin/heroic.
+    upd = { n: n + 1, at: Date.now(), turn: 'gm' };
+    upd['rounds.r' + n] = round;
+  } else {
+    upd = { n: n + 1, at: Date.now(), turn: res.turn, status: res.status };
+    if (chk.old) { const m = {}; rounds.forEach((r, i) => { m['r' + i] = r; }); upd.rounds = m; }   // GM converting an old request
+    else upd['rounds.r' + n] = round;
+    if (res.status === 'done') { upd.winner = res.winner; upd.margin = res.margin; upd.heroic = res.heroic; }
+  }
   const ref = tableRef(tid).collection('checks').doc(chk.id);
   try { await ref.update(upd); return true; }
   catch (e) {

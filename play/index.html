@@ -3722,6 +3722,7 @@ function pathMapView(S) {
      tables/{tid}/private/setting { json, updated, by, at }   the setting itself; members-only read, GM writes
      (legacy tables kept settingJson on the table doc; the GM client migrates it into private/setting on load)
      tables/{tid}/members/{uid}   { name, role, joined }
+     tables/{tid}/banned/{uid}    { name, by, at }   GM-only; blocks that uid rejoining after a kick
      tables/{tid}/chars/{cid}     { owner, ownerName, name, hidden, json, updated, by, at }
      tables/{tid}/rolls/{rid}     { by, who, name, text, at }
      codes/{CODE}                 { table, gm, name, at }      room code -> campaign; get only, never listed
@@ -3731,7 +3732,7 @@ function pathMapView(S) {
 const FB_VER = '10.12.2';
 const NET_SITE = 'https://nixxengs.github.io/prime-forge/';
 const NET_ROOT = APP_MODE === 'play' ? '../' : '';
-const NET = { status: 'off', err: '', user: null, app: null, auth: null, db: null, subs: {}, members: {}, rolls: {}, rollInit: {}, meta: {}, seen: {}, sent: {}, loading: null, joining: null, pendingCode: '', pendingRender: false, errShown: {}, authMode: 'in', pw: '', busy: false };
+const NET = { status: 'off', err: '', user: null, app: null, auth: null, db: null, subs: {}, members: {}, banned: {}, rolls: {}, rollInit: {}, meta: {}, seen: {}, sent: {}, loading: null, joining: null, pendingCode: '', pendingRender: false, errShown: {}, authMode: 'in', pw: '', busy: false };
 
 function netState() {
   if (!DB.net || typeof DB.net !== 'object') DB.net = {};
@@ -3851,7 +3852,7 @@ function netWipeLocal() {   // the player app keeps nothing that isn't the signe
   Object.keys(NET.subs).forEach(netUnwatch);
   DB.settings = {}; DB.chars = {}; DB.gm = {}; DB.log = []; DB.net.tables = {}; DB.net.uid = ''; DB.net.name = ''; DB.net.email = ''; DB.net.codeDraft = ''; NET.pw = '';
   DB.ui.settingId = null; DB.ui.charId = null; DB.ui.cview = 'list'; DB.ui.tab = 'home';
-  NET.seen = {}; NET.sent = {}; NET.turnSeen = {}; NET.members = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
+  NET.seen = {}; NET.sent = {}; NET.turnSeen = {}; NET.members = {}; NET.banned = {}; NET.rolls = {}; NET.meta = {}; NET.checks = {};
   try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }   // right away, not on the usual delay
   save();
 }
@@ -3942,11 +3943,13 @@ function netWatch(tid) {
   const cq = T.role === 'gm' ? ref.collection('chars') : ref.collection('chars').where('hidden', '==', false);
   u.push(cq.onSnapshot(qs => netOnChars(tid, qs), fail));
   u.push(ref.collection('members').onSnapshot(qs => { const gmUid = (NET.meta[tid] || {}).gm; NET.members[tid] = qs.docs.map(d => { const m = Object.assign({ uid: d.id }, d.data()); m.name = asStr(m.name).slice(0, 40); m.role = gmUid ? (m.uid === gmUid ? 'gm' : 'player') : (m.role === 'gm' ? 'gm' : 'player'); m.joined = asNum(m.joined, 0, 4102444800000, 0); return m; }).sort((a, b) => (a.joined || 0) - (b.joined || 0)); netRefresh(); }, fail));
+  // The ban list is GM-only in the rules; a read failure (older published rules) just leaves it empty.
+  if (T.role === 'gm') u.push(ref.collection('banned').onSnapshot(qs => { NET.banned[tid] = qs.docs.map(d => { const b = Object.assign({ uid: d.id }, d.data()); b.name = asStr(b.name).slice(0, 40); return b; }); netRefresh(); }, () => { NET.banned[tid] = NET.banned[tid] || []; }));
   u.push(ref.collection('rolls').orderBy('at', 'desc').limit(30).onSnapshot(qs => netOnRolls(tid, qs), fail));
   u.push(ref.collection('checks').orderBy('created', 'desc').limit(20).onSnapshot(qs => netOnChecks(tid, qs), fail));
   NET.subs[tid] = u;
 }
-function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; if (NET.turnSeen) Object.keys(NET.turnSeen).forEach(k => { if (k.startsWith(tid + ':')) delete NET.turnSeen[k]; }); delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; }
+function netUnwatch(tid) { (NET.subs[tid] || []).forEach(f => { try { f(); } catch (e) { } }); delete NET.subs[tid]; if (NET.turnSeen) Object.keys(NET.turnSeen).forEach(k => { if (k.startsWith(tid + ':')) delete NET.turnSeen[k]; }); delete NET.rollInit[tid]; if (NET.checks) delete NET.checks[tid]; if (NET.banned) delete NET.banned[tid]; }
 function netTableErr(tid, err) {
   const T = DB.net.tables[tid]; if (!T) return;
   if (err && err.code === 'permission-denied') return netTableGone(tid, T.role === 'gm' ? 'denied' : 'removed');
@@ -4202,7 +4205,7 @@ async function netJoin(tid, name) {
   try { await ref.collection('members').doc(me).set({ name, role, joined: Date.now() }); }
   catch (e1) {
     try { await ref.collection('members').doc(me).set({ name, role: 'gm', joined: Date.now() }); role = 'gm'; }
-    catch (e) { return toast('Couldn\'t join. The GM may have closed joining, or the campaign is gone. Ask them for a fresh code.', 'bad'); }
+    catch (e) { return toast('Couldn\'t join. The GM may have closed joining or removed you, or the campaign is gone. Ask them for a fresh code.', 'bad'); }
   }
   let snap; try { snap = await ref.get(); } catch (e) { snap = null; }
   if (!snap || !snap.exists || snap.data().closed) {
@@ -4238,7 +4241,7 @@ function netForget(tid, localOnly) {
     Object.values(DB.chars).forEach(c => { if (c.table === tid) { delete c.table; delete c.owner; delete c.ownerName; delete c.hidden; delete c.docId; } });
   }
   delete NET.seen['s:' + tid]; delete NET.sent['s:' + tid];
-  delete DB.net.tables[tid]; delete NET.members[tid]; delete NET.rolls[tid]; delete NET.meta[tid];
+  delete DB.net.tables[tid]; delete NET.members[tid]; delete NET.banned[tid]; delete NET.rolls[tid]; delete NET.meta[tid];
   if (!localOnly) netUserDocDrop(tid);
   save(); render();
 }
@@ -4254,7 +4257,7 @@ async function netClose(tid) {
   try {
     await ref.update({ closed: true, open: false, at: netServerTs() });
     if (code) await NET.db.collection('codes').doc(code).delete();
-    for (const sub of ['chars', 'rolls', 'checks', 'members', 'private']) {
+    for (const sub of ['chars', 'rolls', 'checks', 'members', 'banned', 'private']) {
       const qs = await ref.collection(sub).get();
       await Promise.all(qs.docs.map(d => d.ref.delete()));
     }
@@ -4378,6 +4381,7 @@ function netTableCard(tid, T) {
     <label class="check" style="margin-top:8px"><input type="checkbox" class="bubble" data-act-change="netOpen" data-tid="${tid}" ${meta.open === false ? '' : 'checked'}><span>Let new players join with the code</span></label>
     ${members.length ? `<ul class="netmembers">${members.map(m => `<li><b>${esc(m.name || 'Someone')}</b>${m.role === 'gm' ? ' <span class="tag">GM</span>' : ''}${m.uid === netUid() ? ' <span class="small muted">(you)</span>' : ''}
       ${m.uid !== netUid() ? `<button class="linkbtn small" data-act="netKick" data-tid="${tid}" data-uid="${esc(m.uid)}" data-name="${esc(m.name || '')}">Remove</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${(NET.banned[tid] || []).length ? `<div class="lbl" style="margin-top:10px">Banned from rejoining</div><ul class="netmembers">${(NET.banned[tid] || []).map(b => `<li><b>${esc(b.name || 'Someone')}</b><span class="grow"></span><button class="linkbtn small" data-act="netUnban" data-tid="${tid}" data-uid="${esc(b.uid)}" data-name="${esc(b.name || '')}">Unban</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:10px">${S ? `<button class="btn small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="chars">Characters</button><button class="btn ghost small" data-act="openSetting" data-id="${esc(S.id)}" data-tab="designer">Design</button>` : ''}
       <span class="grow"></span><button class="btn quiet small" data-act="netCloseAsk" data-tid="${tid}">Close campaign</button></div></div>`;
 }
@@ -4410,9 +4414,16 @@ A.netCodeNew = el => netNewCode(el.dataset.tid);
 A.netOpen = el => { const tid = el.dataset.tid, T = DB.net.tables[tid];
   tableRef(tid).update({ open: el.checked, at: netServerTs() }).then(() => toast(el.checked ? 'New players can join' : 'Joining closed. Players already in stay.')).catch(e => toast(e.message, 'bad'));
   if (T && T.code) NET.db.collection('codes').doc(T.code).update({ open: el.checked, gmName: DB.net.name || '', name: T.name || 'Campaign', at: Date.now() }).catch(() => { }); };
-A.netKick = el => confirmBox(`Remove ${el.dataset.name || 'this player'} from the campaign? Their characters stay; you can hand them to someone else.`, () => {
-  tableRef(el.dataset.tid).collection('members').doc(el.dataset.uid).delete().then(() => toast('Removed')).catch(e => toast(e.message, 'bad'));
-}, 'Remove');
+A.netKick = el => confirmBox(`Remove ${el.dataset.name || 'this player'} from the campaign and ban them from rejoining with the room code? Their characters stay; you can hand them to someone else. You can unban them here later.`, async () => {
+  const ref = tableRef(el.dataset.tid);
+  let banned = true;
+  try { await ref.collection('banned').doc(el.dataset.uid).set({ name: el.dataset.name || '', by: netUid(), at: Date.now() }); } catch (e) { banned = false; }
+  try { await ref.collection('members').doc(el.dataset.uid).delete(); toast(banned ? 'Removed — they can\'t rejoin unless you unban them' : 'Removed, but the ban didn\'t save: publish the latest security rules to keep them out'); }
+  catch (e) { toast(e.message, 'bad'); }
+}, 'Remove & ban');
+A.netUnban = el => confirmBox(`Unban ${el.dataset.name || 'this player'}? They'll be able to join again with the room code.`, () => {
+  tableRef(el.dataset.tid).collection('banned').doc(el.dataset.uid).delete().then(() => toast('Unbanned')).catch(e => toast(e.message, 'bad'));
+}, 'Unban');
 A.netCloseAsk = el => confirmBox('Close this campaign for everyone? Players lose access, and the room code stops working. You keep the setting and all characters in your vault.', () => netClose(el.dataset.tid), 'Close campaign');
 A.netLeaveAsk = el => confirmBox('Leave this campaign? Your characters stay with the GM, but you won\'t see the campaign anymore.', () => netLeave(el.dataset.tid), 'Leave');
 A.netForget = el => netForget(el.dataset.tid);
@@ -4526,7 +4537,9 @@ A.netOpenChar = el => { netOpenCampaign(el.dataset.tid); if (DB.chars[el.dataset
      rounds: { r0: {...}, r1: {...} }, n (number of rounds)   round = { side, who, total, effect, dice: [{ d, v, r }], hitches, botch, static, giveIn, at }
      (stored as a map so the rules can check that a player adds exactly one round, rN, and touches nothing else)
      winner: 'gm' | 'player' | null, margin, heroic, created, at }
-   Only the GM creates checks and rolls opposition. The asked player may only append their own round on their turn. */
+   Only the GM creates checks and rolls opposition. The asked player may only append their own round on their turn,
+   and their write can't touch status/winner/margin/heroic: both apps derive the verdict (and each round's total,
+   from its dice) from the rounds, and the GM app writes the final verdict when it sees one. */
 const CHECK_NAMES = { test: 'Test', contest: 'Contest', other: 'Roll' };
 
 function netChecks(tid) { return NET.checks && NET.checks[tid] || []; }
@@ -4540,16 +4553,28 @@ function netOnChecks(tid, qs) {
   if (!NET.checks) NET.checks = {};
   if (!NET.turnSeen) NET.turnSeen = {};
   const first = !NET.checks[tid];
+  const finalize = [];   // verdicts the GM app still has to write back (a player's write can't close a check)
   const list = qs.docs.map(d => { const x = Object.assign({ id: d.id }, d.data()); x.old = Array.isArray(x.rounds); x.rounds = netRoundsArr(x).slice(0, 40).map(netCleanRound);
     if (!CHECK_NAMES[x.type]) x.type = 'other';
     if (!['open', 'done', 'cancelled'].includes(x.status)) x.status = 'open';
     if (!['gm', 'player', null].includes(x.turn)) x.turn = null;
     x.charId = safeId(x.charId) ? x.charId : ''; x.created = Math.min(asNum(x.created, 0, 4102444800000, 0), Date.now()); x.at = Math.min(asNum(x.at, 0, 4102444800000, 0), Date.now());
     x.label = asStr(x.label).slice(0, 120); x.charName = asStr(x.charName).slice(0, 80); x.targetName = asStr(x.targetName).slice(0, 80);
-    if (x.status === 'done' && x.rounds.length) { const res = netResolve(x, x.rounds); if (res.status === 'done') { x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic; } }
+    // The verdict comes from the rounds, never from the stored fields: a stored 'done' the rounds
+    // don't support reopens, and a finished contest shows as done even before the GM finalizes it.
+    if (x.status !== 'cancelled' && x.rounds.length) {
+      const raw = { status: x.status, winner: x.winner, margin: x.margin, heroic: x.heroic };
+      const res = netResolve(x, x.rounds);
+      if (res.status === 'done') {
+        x.status = 'done'; x.turn = null; x.winner = res.winner; x.margin = res.margin; x.heroic = res.heroic;
+        const T = DB.net.tables[tid];
+        if (T && T.role === 'gm' && (raw.status !== 'done' || raw.winner !== res.winner || +raw.margin !== res.margin || +raw.heroic !== res.heroic)) finalize.push([x.id, res]);
+      } else if (x.status === 'done') { x.status = 'open'; x.turn = res.turn; x.winner = null; x.margin = 0; x.heroic = 0; }
+    }
     x.margin = asNum(x.margin, 0, 99, 0); x.heroic = asNum(x.heroic, 0, 9, 0);
     return x; });
   NET.checks[tid] = list;
+  finalize.forEach(([id, res]) => { tableRef(tid).collection('checks').doc(id).update({ status: 'done', turn: null, winner: res.winner, margin: res.margin, heroic: res.heroic, at: Date.now() }).catch(() => { }); });
   list.forEach(chk => {
     if (!netMyTurn(chk, tid)) return;
     const k = netTurnKey(chk, tid);
@@ -4566,10 +4591,18 @@ function netOnChecks(tid, qs) {
 }
 function netCleanRound(r) {
   if (!isObj(r)) return { side: 'player', who: '', total: 0, effect: 0, dice: [], hitches: 0, botch: false };
-  return { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
+  const out = { side: r.side === 'gm' ? 'gm' : 'player', who: asStr(r.who).slice(0, 80), total: asNum(r.total, 0, 99, 0),
     effect: DICE.includes(+r.effect) ? +r.effect : 0, hitches: asNum(r.hitches, 0, 20, 0), botch: !!r.botch, giveIn: !!r.giveIn,
     static: r.static == null ? undefined : asNum(r.static, 0, 99, 0),
     dice: (Array.isArray(r.dice) ? r.dice : []).slice(0, 24).filter(isObj).map(d => ({ d: DICE.includes(+d.d) ? +d.d : 6, v: asNum(d.v, 1, 12, 1), r: ['total', 'effect', 'res', ''].includes(d.r) ? d.r : '' })) };
+  // A round's total is whatever its dice say (kept dice + hero dice, plus the best reserve die and
+  // any static number), so a stored total that disagrees with the dice on show is ignored.
+  if (out.dice.length && !out.giveIn) {
+    let t = 0, res = 0;
+    out.dice.forEach(d => { if (d.r === 'total') t += d.v; else if (d.r === 'res' && d.v > 1) res = Math.max(res, d.v); });
+    out.total = asNum(t + res + (out.static != null ? out.static : 0), 0, 99, 0);
+  }
+  return out;
 }
 function netRoundsArr(x) {
   if (Array.isArray(x.rounds)) return x.rounds;
@@ -4658,10 +4691,19 @@ async function netAppend(tid, chk, round) {
   const me = NET.auth && NET.auth.currentUser && NET.auth.currentUser.uid;
   if (round.side === 'player' && me !== chk.target) { toast('This browser is signed in to a different account than the one the GM asked. Sign in as yourself and try again.', 'bad'); return false; }
   if (chk.old && round.side === 'player') { toast('That request came from an older version of the app. Ask the GM to send it again.', 'bad'); return false; }
-  const upd = { n: n + 1, at: Date.now(), turn: res.turn, status: res.status };
-  if (chk.old) { const m = {}; rounds.forEach((r, i) => { m['r' + i] = r; }); upd.rounds = m; }   // GM converting an old request
-  else upd['rounds.r' + n] = round;
-  if (res.status === 'done') { upd.winner = res.winner; upd.margin = res.margin; upd.heroic = res.heroic; }
+  const gmWrite = (DB.net.tables[tid] || {}).role === 'gm';
+  let upd;
+  if (!gmWrite && round.side === 'player') {
+    // A player's write only appends the round and hands the turn to the GM. The verdict is derived
+    // from the rounds by both apps, and the GM app writes the final status/winner/margin/heroic.
+    upd = { n: n + 1, at: Date.now(), turn: 'gm' };
+    upd['rounds.r' + n] = round;
+  } else {
+    upd = { n: n + 1, at: Date.now(), turn: res.turn, status: res.status };
+    if (chk.old) { const m = {}; rounds.forEach((r, i) => { m['r' + i] = r; }); upd.rounds = m; }   // GM converting an old request
+    else upd['rounds.r' + n] = round;
+    if (res.status === 'done') { upd.winner = res.winner; upd.margin = res.margin; upd.heroic = res.heroic; }
+  }
   const ref = tableRef(tid).collection('checks').doc(chk.id);
   try { await ref.update(upd); return true; }
   catch (e) {
