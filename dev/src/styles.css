@@ -2,9 +2,9 @@
 :root {
   --paper: #FFFFFF; --paper-2: #EAF5ED; --paper-3: #DCEFE1; --sheet: #FFFFFF;
   --ink: #1D2340; --ink-2: #39406B; --muted: #4E5578; --line: #C9D8CE; --line-2: #E3EEE5;
-  --crimson: #C4004F; --crimson-2: #9E0040; --crimson-wash: #FBE3EE; --on-crimson: #FFFFFF;
-  --indigo: #232A5E; --on-indigo: #FFFFFF; --ok: #146B54; --warn: #8A5200; --bad: #C4004F;
-  --die: #D6005F; --die-dark: #9E0040; --die-shade: rgba(0,0,0,.16); --die-facet: rgba(255,255,255,.55); --die-num: #FFFFFF;
+  --crimson: #D6005F; --crimson-2: #A8004A; --crimson-wash: #FFD6E8; --on-crimson: #FFFFFF;
+  --indigo: #232A5E; --on-indigo: #FFFFFF; --ok: #146B54; --warn: #8A5200; --bad: #D6005F;
+  --die: #E6006E; --die-dark: #A8004A; --die-shade: rgba(0,0,0,.16); --die-facet: rgba(255,255,255,.55); --die-num: #FFFFFF;
   --orbit: rgba(29,35,64,.10); --shadow: 0 1px 0 rgba(29,35,64,.05), 0 14px 30px -18px rgba(29,35,64,.28);
   --f-display: "Josefin Sans", "Futura", "Century Gothic", "Avenir Next", sans-serif;
   --f-text: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -14,9 +14,9 @@
   :root:not([data-theme="light"]) {
     --paper: #0E1626; --paper-2: #14213A; --paper-3: #1B2C4A; --sheet: #111C30;
     --ink: #F2F5EE; --ink-2: #D3DCEC; --muted: #A9B6D0; --line: #2C3E5F; --line-2: #1E2E4C;
-    --crimson: #FF6FA5; --crimson-2: #FF93BC; --crimson-wash: rgba(255,111,165,.14); --on-crimson: #2A0716;
-    --indigo: #7FE3C3; --on-indigo: #07231A; --ok: #5FD8B4; --warn: #FFC46B; --bad: #FF7FA8;
-    --die: #E91E6F; --die-dark: #FF8FBE; --die-shade: rgba(0,0,0,.28); --die-facet: rgba(255,255,255,.6); --die-num: #FFFFFF;
+    --crimson: #FF2E88; --crimson-2: #FF5CA8; --crimson-wash: rgba(255,46,136,.22); --on-crimson: #2A0716;
+    --indigo: #7FE3C3; --on-indigo: #07231A; --ok: #5FD8B4; --warn: #FFC46B; --bad: #FF4D94;
+    --die: #FF2E88; --die-dark: #FF5CA8; --die-shade: rgba(0,0,0,.28); --die-facet: rgba(255,255,255,.6); --die-num: #FFFFFF;
     --orbit: rgba(127,227,195,.12); --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 18px 40px -20px rgba(0,0,0,.85);
     color-scheme: dark;
   }
@@ -24,9 +24,9 @@
 :root[data-theme="dark"] {
   --paper: #0E1626; --paper-2: #14213A; --paper-3: #1B2C4A; --sheet: #111C30;
   --ink: #F2F5EE; --ink-2: #D3DCEC; --muted: #A9B6D0; --line: #2C3E5F; --line-2: #1E2E4C;
-  --crimson: #FF6FA5; --crimson-2: #FF93BC; --crimson-wash: rgba(255,111,165,.14); --on-crimson: #2A0716;
-  --indigo: #7FE3C3; --on-indigo: #07231A; --ok: #5FD8B4; --warn: #FFC46B; --bad: #FF7FA8;
-  --die: #E91E6F; --die-dark: #FF8FBE; --die-shade: rgba(0,0,0,.28); --die-facet: rgba(255,255,255,.6); --die-num: #FFFFFF;
+  --crimson: #FF2E88; --crimson-2: #FF5CA8; --crimson-wash: rgba(255,46,136,.22); --on-crimson: #2A0716;
+  --indigo: #7FE3C3; --on-indigo: #07231A; --ok: #5FD8B4; --warn: #FFC46B; --bad: #FF4D94;
+  --die: #FF2E88; --die-dark: #FF5CA8; --die-shade: rgba(0,0,0,.28); --die-facet: rgba(255,255,255,.6); --die-num: #FFFFFF;
   --orbit: rgba(127,227,195,.12); --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 18px 40px -20px rgba(0,0,0,.85);
   color-scheme: dark;
 }
@@ -194,7 +194,7 @@ input.bubble:disabled { opacity: .5; cursor: not-allowed; }
 .chip .x:hover { color: var(--crimson); }
 .chip.cost { border-color: var(--crimson); }
 .chip.opp { border-style: dashed; }
-.tag { display: inline-block; font-family: var(--f-display); font-size: 12px; font-weight: 700; padding: 2px 7px 1px; border-radius: 3px; background: var(--crimson-wash); color: var(--crimson); }
+.tag { display: inline-block; font-family: var(--f-display); font-size: 12px; font-weight: 700; padding: 2px 7px 1px; border-radius: 3px; background: var(--crimson-wash); color: var(--crimson-2); }
 .tag.ink { background: var(--paper-3); color: var(--ink-2); }
 .tag.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 
@@ -478,7 +478,7 @@ table.tbl tr:nth-child(even) td { background: var(--paper-2); }
 
 /* ---------- print ---------- */
 @media print {
-  :root, :root[data-theme="dark"] { --paper: #fff; --paper-2: #f4f1f5; --paper-3: #eee; --sheet: #fff; --ink: #1b1830; --ink-2: #3e3954; --muted: #6b6680; --line: #cfc8d6; --line-2: #e5e0ea; --crimson: #C2084A; --on-crimson: #fff; --indigo: #2D2A66; --on-indigo: #fff; color-scheme: light; }
+  :root, :root[data-theme="dark"] { --paper: #fff; --paper-2: #f4f1f5; --paper-3: #eee; --sheet: #fff; --ink: #1b1830; --ink-2: #3e3954; --muted: #6b6680; --line: #cfc8d6; --line-2: #e5e0ea; --crimson: #D6005F; --on-crimson: #fff; --indigo: #2D2A66; --on-indigo: #fff; color-scheme: light; }
   body { background: #fff; }
   .appbar, .tray, #toasts, .orbits, .noprint, .fplay { display: none !important; }
   .wrap { padding: 0; max-width: none; }
@@ -536,7 +536,7 @@ span.netpill { cursor: default; }
 @media (max-width: 600px) { .brandsub { display: none; } .codebig { font-size: 24px; } .authbox { margin-top: 14px; } }
 
 /* ---------- dice room ---------- */
-.netask { font-family: var(--f-display); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 12px 4px; border-radius: 999px; border: 0; background: var(--crimson); color: #fff; cursor: pointer; white-space: nowrap; animation: netaskPulse 1.6s ease-in-out infinite; }
+.netask { font-family: var(--f-display); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 12px 4px; border-radius: 999px; border: 0; background: var(--crimson); color: var(--on-crimson); cursor: pointer; white-space: nowrap; animation: netaskPulse 1.6s ease-in-out infinite; }
 @keyframes netaskPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--crimson) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-reduced-motion: reduce) { .netask { animation: none; } }
 .roompanel .askrow .chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 12px; line-height: 1.2; }
